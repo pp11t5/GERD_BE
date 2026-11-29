@@ -1,6 +1,6 @@
 -- 음식 재료·영양 속성 적재 (수동 실행, 여러 번 실행해도 결과 동일)
--- 음식은 이름으로 연결함(CSV의 food_id는 로컬 값이라 사용 안 함)
--- 영양 태그 중 llm_estimate 222행(food_nutrient_tags_llm.csv)은 추정값이며 DB에서 구분되지 않음
+-- 음식은 이름으로 연결함(환경마다 food_id가 달라 사용 안 함)
+-- 영양 태그 중 222행은 AI 추정값이며 DB에서 구분되지 않음(목록: food_nutrient_tags_llm.csv)
 -- 실행 순서: 1) 사전 확인  2) 본 적재  3) 검증  4) apply_trigger_rules.sql
 
 -- 1) 사전 확인(읽기 전용): 아래 두 쿼리 결과를 먼저 본다
