@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 
 @Schema(description = "홈 추천 음식 조회 응답")
 data class HomeRecommendationResponseDTO(
-    @Schema(description = "취향 프로필 상태. NO_RECORD면 foods가 빈 배열")
+    @Schema(description = "취향 프로필 상태. NO_RECORD여도 온보딩 정보로 고른 기본 추천이 내려가며, 후보가 없을 때만 foods가 빈 배열")
     val profileStatus: ProfileStatus,
     @Schema(description = "추천 음식 카드. 최대 4개, 적격 후보가 부족하면 그 수만큼만 내려감")
     val foods: List<RecommendedFoodDTO>,
