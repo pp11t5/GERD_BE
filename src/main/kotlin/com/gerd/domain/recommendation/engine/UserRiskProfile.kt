@@ -78,7 +78,10 @@ class UserRiskProfile private constructor(
                 val dimensions = record.features.riskDimensions(config)
                 if (dimensions.isEmpty()) return@forEach
                 val sign = if (state == MealState.UNCOMFORTABLE) 1.0 else -config.comfortRelief
-                val delta = recencyWeight(record.recordedAt, now, config.halfLifeDays) * sign * config.profileLearnRate / dimensions.size
+                val lateNightMeal = state == MealState.UNCOMFORTABLE && config.isLateNight(record.recordedAt)
+                val discount = if (lateNightMeal) config.lateNightEvidenceDiscount else 1.0
+                val delta =
+                    recencyWeight(record.recordedAt, now, config.halfLifeDays) * sign * config.profileLearnRate / dimensions.size * discount
                 dimensions.forEach { evidence.merge(it, delta, Double::plus) }
             }
             return evidence

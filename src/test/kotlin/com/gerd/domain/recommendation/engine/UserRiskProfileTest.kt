@@ -78,4 +78,32 @@ class UserRiskProfileTest {
         assertThat(profile.risk(setOf("spicy"))).isEqualTo(config.registeredTriggerWeight)
         assertThat(profile.risk(setOf("spicy", "caffeine", "fried_fatty"))).isEqualTo(1.0)
     }
+
+    private fun weightAfterMealAtSameAge(
+        state: MealState,
+        nowIso: String,
+        mealIso: String,
+    ): Double {
+        val at = Instant.parse(nowIso)
+        val record = RecordedFood(1, FoodFeatures("soup", emptySet(), setOf("spicy")), Instant.parse(mealIso), state)
+        return UserRiskProfile.build(UserSignals(), listOf(record), emptyList(), at, config).weight("spicy")
+    }
+
+    @Test
+    fun `야식 뒤 불편했던 기록은 낮에 먹은 같은 기록보다 위험을 덜 올린다`() {
+        val late = weightAfterMealAtSameAge(MealState.UNCOMFORTABLE, "2026-11-29T14:00:00Z", "2026-11-28T14:00:00Z")
+        val day = weightAfterMealAtSameAge(MealState.UNCOMFORTABLE, "2026-11-29T03:00:00Z", "2026-11-28T03:00:00Z")
+        val base = config.generalRiskWeight * (1 - 1.0 / 11)
+
+        assertThat(late - base).isCloseTo((day - base) * config.lateNightEvidenceDiscount, within(1e-9))
+        assertThat(late).isGreaterThan(base)
+    }
+
+    @Test
+    fun `야식 뒤 편안했던 기록은 낮과 같이 위험을 내린다`() {
+        val late = weightAfterMealAtSameAge(MealState.COMFORTABLE, "2026-11-29T14:00:00Z", "2026-11-28T14:00:00Z")
+        val day = weightAfterMealAtSameAge(MealState.COMFORTABLE, "2026-11-29T03:00:00Z", "2026-11-28T03:00:00Z")
+
+        assertThat(late).isCloseTo(day, within(1e-9))
+    }
 }

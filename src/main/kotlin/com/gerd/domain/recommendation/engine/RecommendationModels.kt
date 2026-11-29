@@ -70,6 +70,7 @@ data class EngineConfig(
     val lateNightEndHour: Int = 5,
     val lateNightDimensions: Set<String> = setOf("saturated_fat", "fried_fatty"),
     val lateNightRiskMultiplier: Double = 1.5,
+    val lateNightEvidenceDiscount: Double = 0.5,
     val sensitivityWindowDays: Long = 14,
     val sensitivityHalfLifeDays: Double = 3.0,
     val uncomfortableSymptomScore: Double = 0.5,
@@ -80,8 +81,13 @@ data class EngineConfig(
     val suggestMinShare: Double = 0.6,
     val categorySimilarity: Map<String, Map<String, Double>> = emptyMap(),
     val tagWeights: Map<String, Double> = emptyMap(),
-    val modelVersion: String = "content-v8",
-)
+    val modelVersion: String = "content-v10",
+) {
+    fun isLateNight(at: Instant): Boolean {
+        val hour = at.atZone(zone).hour
+        return hour >= lateNightStartHour || hour < lateNightEndHour
+    }
+}
 
 data class RecommendationInput(
     val user: UserSignals,
