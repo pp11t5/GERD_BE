@@ -116,4 +116,18 @@ class RecommendationDataSourceTest
             assertThat(ids).contains(curated)
             assertThat(ids).doesNotContain(privateUser)
         }
+
+        @Test
+        fun `공개여도 유저 음식은 후보에서 제외한다`() {
+            val publicUserFood = saveFood("공개 유저 음식", FoodSource.USER, FoodVisibility.PUBLIC)
+
+            assertThat(dataSource.loadCandidates().map { it.foodId }).doesNotContain(publicUserFood)
+        }
+
+        @Test
+        fun `카탈로그 음식이어도 비공개면 후보에서 제외한다`() {
+            val privateSeed = saveFood("비공개 시드 음식", FoodSource.SEED, FoodVisibility.PRIVATE)
+
+            assertThat(dataSource.loadCandidates().map { it.foodId }).doesNotContain(privateSeed)
+        }
     }
