@@ -74,9 +74,9 @@ class PersonaSimulationReport {
             file
                 .readLines()
                 .drop(1)
-                .map { it.split(",") }
+                .map { it.split(CSV_COMMA) }
                 .filter { it.size >= 3 }
-                .groupBy({ it[0].toLong() }, { it[2] })
+                .groupBy({ it[0].toLong() }, { it[2].trim('"') })
         foods.replaceAll { it.copy(ingredients = byFood[it.id].orEmpty().toSet()) }
     }
 
@@ -509,6 +509,7 @@ class PersonaSimulationReport {
 
     companion object {
         private const val JONGSUNG_COUNT = 28
+        private val CSV_COMMA = Regex(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)")
         private const val RIEUL = 8
     }
 }
