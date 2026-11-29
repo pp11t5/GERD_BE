@@ -11,7 +11,6 @@ WINDOW_HOURS = 24
 REPEAT_THRESHOLD = 3
 BLOCK_THRESHOLD = 10
 DANGEROUS_HOOK = "dangerous-command-guard"
-DESIGN_HOOK = "design"
 
 
 def load(since: float) -> list[dict]:
@@ -51,14 +50,8 @@ def find_alerts(rows: list[dict]) -> list[str]:
 
 
 def report(hours: int) -> None:
-    all_rows = load(time.time() - hours * 3600)
-    rows = [r for r in all_rows if r["hook"] != DESIGN_HOOK]
-    designs = [r for r in all_rows if r["hook"] == DESIGN_HOOK]
-    print(f"최근 {hours}시간 훅 판정 {len(rows)}건, 설계 결정 {len(designs)}건")
-    if designs:
-        print("\n설계 결정")
-        for r in designs:
-            print(f"  {r['ts']}  {r['reason'][:80]}")
+    rows = load(time.time() - hours * 3600)
+    print(f"최근 {hours}시간 훅 판정 {len(rows)}건")
     if not rows:
         return
 
@@ -82,8 +75,7 @@ def report(hours: int) -> None:
 
 
 def alert() -> None:
-    rows = [r for r in load(time.time() - WINDOW_HOURS * 3600) if r["hook"] != DESIGN_HOOK]
-    alerts = find_alerts(rows)
+    alerts = find_alerts(load(time.time() - WINDOW_HOURS * 3600))
     if alerts:
         message = "훅 판정 로그 경보 (최근 24시간)\n" + "\n".join(f"- {a}" for a in alerts)
         print(json.dumps({"systemMessage": message}, ensure_ascii=False))
