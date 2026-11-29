@@ -26,7 +26,8 @@ interface HomeRecommendationApi {
             응답 필드
             - profile_status: PERSONALIZED | NO_STATE(식단 기록만 있음) | NO_RECORD(식단 기록 없음, foods는 빈 배열)
             - category_name: 음식 카테고리명
-            - reason_label: 추천 근거 문구. 근거가 없으면 null이며, 이때는 category_name을 보조 라벨로 표시합니다.
+            - reason_code: 추천 근거 코드. GENTLE_COOKING | LOW_RISK | SAME_CATEGORY | SIMILAR_CATEGORY | SHARED_ATTRIBUTE. 근거가 없으면 null
+            - reason_label: reason_code와 같은 근거의 문구. 근거가 없으면 null이며, 이때는 category_name을 보조 라벨로 표시합니다.
         """,
     )
     @ApiResponses(SwaggerResponse(responseCode = "200", description = "조회 성공"))

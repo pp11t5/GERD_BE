@@ -17,10 +17,19 @@ data class HomeRecommendationResponseDTO(
         val foodName: String,
         @Schema(description = "음식 카테고리명(음식 분류 DB의 표시명)", example = "면류")
         val categoryName: String,
+        @Schema(description = "추천 근거 코드. reason_label과 같은 근거를 가리키며, 확인 가능한 근거가 없으면 null")
+        val reasonCode: ReasonCode?,
         @Schema(description = "추천 근거 라벨. 확인 가능한 근거가 없으면 null이며 FE는 category_name을 보조 라벨로 표시", example = "비슷한 면류 메뉴")
         val reasonLabel: String?,
     )
 
     @Schema(description = "PERSONALIZED: 식단·증상 기록 기반 / NO_STATE: 식단 기록만 있고 식후 상태 기록 없음 / NO_RECORD: 식단 기록 없음")
     enum class ProfileStatus { PERSONALIZED, NO_STATE, NO_RECORD }
+
+    @Schema(
+        description =
+            "GENTLE_COOKING: 부드러운 조리법 / LOW_RISK: 기록된 자극 요소 없음 / SAME_CATEGORY: 기록한 음식과 같은 카테고리 / " +
+                "SIMILAR_CATEGORY: 사전 매핑된 유사 카테고리 / SHARED_ATTRIBUTE: 재료·속성이 기록과 가까움",
+    )
+    enum class ReasonCode { GENTLE_COOKING, LOW_RISK, SAME_CATEGORY, SIMILAR_CATEGORY, SHARED_ATTRIBUTE }
 }
