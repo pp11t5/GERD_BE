@@ -14,7 +14,7 @@ def rotate_log() -> None:
         os.replace(LOG_PATH, LOG_PATH + ".1")
 
 
-def log_decision(hook: str, decision: str, reason: str, detail: str = "") -> None:
+def log_decision(hook: str, decision: str, reason: str, detail: str = "") -> bool:
     detail = detail[:MAX_DETAIL_CHARS]
     try:
         if os.path.exists(LOG_PATH):
@@ -27,8 +27,9 @@ def log_decision(hook: str, decision: str, reason: str, detail: str = "") -> Non
                 "reason": reason,
                 "detail": detail,
             }, ensure_ascii=False) + "\n")
+        return True
     except OSError:
-        pass
+        return False
 
 
 def deny(hook: str, reason: str, detail: str = "") -> None:
