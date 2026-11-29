@@ -4,6 +4,8 @@
 - `build_food_ingredients.py`: 음식명 규칙과 레시피 CSV로 재료 매핑 생성 (`food_ingredients.csv`, `unmatched.txt`)
 - `build_nutrient_tags.py`: 식품영양성분 음식 DB에서 영양 속성 생성 (`food_nutrient_tags.csv`)
 
+- `seed_food_ingredients.sql`: 세 CSV를 음식명으로 연결해 `food_ingredients`에 적재(수동 실행, 멱등). 실행 후 `apply_trigger_rules.sql` 실행
+
 ## 영양 속성 기준
 음식 DB 전체 분포의 상위 25% 경계값(100g 또는 100ml당)을 사용함. 같은 이름의 행이 여럿이면 중앙값 사용
 
