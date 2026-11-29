@@ -45,7 +45,7 @@ class RecommendationEngineTest {
     @Nested
     inner class ProfileStatus {
         @Test
-        fun `기록이 없으면 NO_RECORD이고 추천이 비어 있다`() {
+        fun `기록이 없으면 NO_RECORD이고 정보가 없는 후보만 있으면 추천이 비어 있다`() {
             val result = recommend(emptyList(), listOf(candidate(1, "rice")))
 
             assertThat(result.profileStatus).isEqualTo(RecommendationProfileStatus.NO_RECORD)
@@ -765,6 +765,108 @@ class RecommendationEngineTest {
             val result = recommend(listOf(record(1, "rice", setOf("a"))), candidates)
 
             assertThat(result.recommendations.map { it.foodId }).containsExactly(2L, 3L)
+        }
+    }
+
+    @Nested
+    inner class ColdStart {
+        private val known = setOf("ingredient:쌀")
+
+        private fun coldStart(
+            candidates: List<CandidateFood>,
+            user: UserSignals = UserSignals(),
+        ) = recommend(emptyList(), candidates, user)
+
+        @Test
+        fun `기록이 없어도 정보가 있는 음식을 추천하고 상태는 NO_RECORD다`() {
+            val result = coldStart(listOf(candidate(1, "soup", known)))
+
+            assertThat(result.profileStatus).isEqualTo(RecommendationProfileStatus.NO_RECORD)
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(1L)
+        }
+
+        @Test
+        fun `속성도 트리거 정보도 없는 음식은 추천하지 않는다`() {
+            val result = coldStart(listOf(candidate(1, "soup"), candidate(2, "soup", known)))
+
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(2L)
+        }
+
+        @Test
+        fun `알레르기가 겹치거나 알레르겐 정보가 없는 음식은 제외한다`() {
+            val user = UserSignals(allergyTags = setOf("egg"))
+            val result =
+                coldStart(
+                    listOf(
+                        candidate(1, "soup", known, allergens = setOf("egg")),
+                        candidate(2, "rice", known),
+                        candidate(3, "noodle", known, allergens = setOf("milk")),
+                    ),
+                    user,
+                )
+
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(3L)
+        }
+
+        @Test
+        fun `등록한 트리거와 겹치는 음식은 제외한다`() {
+            val user = UserSignals(triggerTags = setOf("spicy"))
+            val result =
+                coldStart(
+                    listOf(
+                        candidate(1, "soup", known, triggers = setOf("spicy")),
+                        candidate(2, "rice", known, triggers = setOf("caffeine")),
+                    ),
+                    user,
+                )
+
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(2L)
+        }
+
+        @Test
+        fun `기본 위험이 제외 기준 이상이면 제외한다`() {
+            val result =
+                coldStart(
+                    listOf(
+                        candidate(1, "soup", known, triggers = setOf("spicy", "fried_fatty")),
+                        candidate(2, "rice", known, triggers = setOf("spicy")),
+                    ),
+                )
+
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(2L)
+        }
+
+        @Test
+        fun `순한 조리법과 위험 성분이 없는 음식을 먼저 보여 주고 이유를 붙인다`() {
+            val result =
+                coldStart(
+                    listOf(
+                        candidate(1, "soup", known, triggers = setOf("spicy")),
+                        candidate(2, "soup", known),
+                        candidate(3, "rice_porridge", known),
+                    ),
+                )
+
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(3L, 2L, 1L)
+            assertThat(result.recommendations[0].reasonCodes).containsExactly(ReasonCode.GENTLE_COOKING)
+            assertThat(result.recommendations[1].reasonCodes).containsExactly(ReasonCode.LOW_RISK)
+            assertThat(result.recommendations[2].reasonCodes).isEmpty()
+        }
+
+        @Test
+        fun `한 카테고리는 최대 2개까지만 보여 준다`() {
+            val result =
+                coldStart(
+                    listOf(
+                        candidate(1, "rice_porridge", known),
+                        candidate(2, "rice_porridge", known),
+                        candidate(3, "rice_porridge", known),
+                        candidate(4, "soup", known),
+                        candidate(5, "noodle", known),
+                    ),
+                )
+
+            assertThat(result.recommendations.map { it.foodId }).containsExactly(1L, 2L, 4L, 5L)
         }
     }
 }

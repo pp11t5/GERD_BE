@@ -11,7 +11,7 @@ class RecommendationEngine {
         val config = input.config
         val context =
             RecommendationContext.from(input)
-                ?: return RecommendationResult(emptyList(), RecommendationProfileStatus.NO_RECORD, config.modelVersion)
+                ?: return ColdStartRecommender(candidateFilter, diversityReranker).recommend(input)
 
         val scorer = CandidateScorer(context)
         val reasons = ReasonResolver(context)
