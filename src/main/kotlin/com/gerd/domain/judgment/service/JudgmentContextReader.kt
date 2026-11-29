@@ -112,14 +112,14 @@ class JudgmentContextReader(
         val config = EngineConfig()
         val now = Instant.now()
         val signals = symptomRepository
-            .findByUser_IdAndOccurredAtAfter(userId, LocalDateTime.now(SEOUL).minusDays(config.sensitivityWindowDays))
+            .findByUser_IdAndOccurredAtAfter(userId, LocalDateTime.now().minusDays(config.sensitivityWindowDays))
             .mapNotNull {
                 val level = when (it.symptomState) {
                     SymptomState.SEVERE -> SymptomLevel.SEVERE
                     SymptomState.UNCOMFORTABLE -> SymptomLevel.UNCOMFORTABLE
                     else -> return@mapNotNull null
                 }
-                SymptomSignal(level, it.occurredAt.atZone(SEOUL).toInstant())
+                SymptomSignal(level, it.occurredAt.atZone(ZoneId.systemDefault()).toInstant())
             }
         val profile = UserRiskProfile.build(UserSignals(), emptyList(), signals, now, config)
         return SymptomSensitivity.fromScore(profile.sensitivity)
@@ -227,7 +227,6 @@ class JudgmentContextReader(
         }
 
     companion object {
-        private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
         private const val HISTORY_WINDOW_DAYS = 14
         private const val MAX_HISTORY_RECORDS = 5
         private const val STATE_RECORDS_LIMIT = 3
