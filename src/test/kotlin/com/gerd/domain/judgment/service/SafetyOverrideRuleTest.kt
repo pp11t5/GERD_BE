@@ -2,6 +2,7 @@ package com.gerd.domain.judgment.service
 
 import com.gerd.domain.judgment.dto.LlmInputSnapshotDTO.TagDTO
 import com.gerd.domain.judgment.dto.enums.JudgmentGrade
+import com.gerd.domain.judgment.dto.enums.SymptomSensitivity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -102,6 +103,47 @@ class SafetyOverrideRuleTest {
             assertThat(result.grade).isEqualTo(JudgmentGrade.RECOMMEND)
             assertThat(result.allergenMatches).isEmpty()
             assertThat(result.triggerMatches).isEmpty()
+        }
+    }
+
+    @Nested
+    inner class `증상 민감도` {
+
+        private fun apply(
+            grade: JudgmentGrade,
+            sensitivity: SymptomSensitivity,
+            foodTriggers: List<TagDTO> = listOf(spicy),
+        ) = rule.apply(
+            llmGrade = grade,
+            foodTriggers = foodTriggers,
+            foodAllergens = emptyList(),
+            userTriggers = emptyList(),
+            userAllergens = emptyList(),
+            symptomSensitivity = sensitivity,
+        )
+
+        @Test
+        fun `민감도가 높으면 사용자 트리거가 아니어도 트리거 태그가 있는 RECOMMEND를 CAUTION으로 강등한다`() {
+            assertThat(apply(JudgmentGrade.RECOMMEND, SymptomSensitivity.HIGH).grade).isEqualTo(JudgmentGrade.CAUTION)
+        }
+
+        @Test
+        fun `민감도가 높아도 트리거 태그가 없으면 등급을 유지한다`() {
+            assertThat(apply(JudgmentGrade.RECOMMEND, SymptomSensitivity.HIGH, foodTriggers = emptyList()).grade)
+                .isEqualTo(JudgmentGrade.RECOMMEND)
+        }
+
+        @Test
+        fun `민감도가 낮거나 보통이면 등급을 유지한다`() {
+            listOf(SymptomSensitivity.LOW, SymptomSensitivity.MEDIUM).forEach {
+                assertThat(apply(JudgmentGrade.RECOMMEND, it).grade).isEqualTo(JudgmentGrade.RECOMMEND)
+            }
+        }
+
+        @Test
+        fun `민감도가 높아도 CAUTION과 RISK는 올리거나 내리지 않는다`() {
+            assertThat(apply(JudgmentGrade.CAUTION, SymptomSensitivity.HIGH).grade).isEqualTo(JudgmentGrade.CAUTION)
+            assertThat(apply(JudgmentGrade.RISK, SymptomSensitivity.HIGH).grade).isEqualTo(JudgmentGrade.RISK)
         }
     }
 }
