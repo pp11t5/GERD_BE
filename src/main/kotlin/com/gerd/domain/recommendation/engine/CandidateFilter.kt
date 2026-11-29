@@ -4,10 +4,12 @@ internal class CandidateFilter {
     fun filter(
         candidates: List<CandidateFood>,
         context: RecommendationContext,
-    ): List<CandidateFood> =
-        candidates
-            .filter { it.foodId !in context.recordedIds }
-            .filter { isAllergenSafe(it, context.input.user) }
+    ): List<CandidateFood> = allergenSafe(candidates.filter { it.foodId !in context.recordedIds }, context.input.user)
+
+    fun allergenSafe(
+        candidates: List<CandidateFood>,
+        user: UserSignals,
+    ): List<CandidateFood> = candidates.filter { isAllergenSafe(it, user) }
 
     private fun isAllergenSafe(
         candidate: CandidateFood,

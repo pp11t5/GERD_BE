@@ -65,14 +65,5 @@ internal class RecommendationContext private constructor(
             }
             return sum.mapValues { it.value / totalWeight }
         }
-
-        private fun situationMultipliers(
-            now: Instant,
-            config: EngineConfig,
-        ): Map<String, Double> {
-            val hour = now.atZone(config.zone).hour
-            val lateNight = hour >= config.lateNightStartHour || hour < config.lateNightEndHour
-            return if (lateNight) config.lateNightDimensions.associateWith { config.lateNightRiskMultiplier } else emptyMap()
-        }
     }
 }

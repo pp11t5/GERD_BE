@@ -10,6 +10,17 @@ internal class ScoredCandidate(
     val riskVector: Set<String>,
 )
 
+internal fun suitability(
+    features: FoodFeatures,
+    riskVector: Set<String>,
+    risk: Double,
+    config: EngineConfig,
+): Double {
+    val gentle = features.categoryCode in config.gentleCategories && riskVector.isEmpty()
+    val gentleFactor = if (gentle) 1.0 + config.gentleCookingBonus else 1.0
+    return (1.0 - min(1.0, risk) * config.riskPenalty) * gentleFactor
+}
+
 internal class CandidateScorer(
     private val context: RecommendationContext,
 ) {
@@ -29,7 +40,7 @@ internal class CandidateScorer(
         }
         return ScoredCandidate(
             candidate = candidate,
-            score = tasteScore(similarity, candidate) * suitability(candidate, riskVector, profileRisk + discomfort.value),
+            score = tasteScore(similarity, candidate) * suitability(candidate.features, riskVector, profileRisk + discomfort.value, config),
             sameCategory = candidate.features.categoryCode in context.recordCategories,
             vector = vector,
             riskVector = riskVector,
@@ -43,16 +54,6 @@ internal class CandidateScorer(
         val categoryBonus = if (candidate.features.categoryCode in context.recordCategories) config.sameCategoryBonus else 0.0
         val missingPenalty = if (candidate.features.attributes.isEmpty()) config.missingAttributePenalty else 0.0
         return (similarity + categoryBonus - missingPenalty).coerceAtLeast(0.0)
-    }
-
-    private fun suitability(
-        candidate: CandidateFood,
-        riskVector: Set<String>,
-        risk: Double,
-    ): Double {
-        val gentle = candidate.features.categoryCode in config.gentleCategories && riskVector.isEmpty()
-        val gentleFactor = if (gentle) 1.0 + config.gentleCookingBonus else 1.0
-        return (1.0 - min(1.0, risk) * config.riskPenalty) * gentleFactor
     }
 
     private fun discomfortRisk(vector: FeatureVector): DiscomfortRisk {

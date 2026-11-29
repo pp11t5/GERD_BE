@@ -1,5 +1,6 @@
 package com.gerd.domain.recommendation.engine
 
+import java.time.Instant
 import kotlin.math.sqrt
 
 internal typealias FeatureVector = Map<String, Double>
@@ -35,3 +36,15 @@ internal fun cosine(
     val norm = sqrt(a.values.sumOf { it * it }) * sqrt(b.values.sumOf { it * it })
     return if (norm == 0.0) 0.0 else dot / norm
 }
+
+internal fun situationMultipliers(
+    now: Instant,
+    config: EngineConfig,
+): Map<String, Double> =
+    if (config.isLateNight(now)) {
+        config.lateNightDimensions.associateWith {
+            config.lateNightRiskMultiplier
+        }
+    } else {
+        emptyMap()
+    }

@@ -2,6 +2,18 @@ package com.gerd.domain.recommendation.engine
 
 import java.time.Duration
 
+internal fun healthReason(
+    features: FoodFeatures,
+    riskVector: Set<String>,
+    config: EngineConfig,
+): ReasonCode? =
+    when {
+        riskVector.isNotEmpty() -> null
+        features.categoryCode in config.gentleCategories -> ReasonCode.GENTLE_COOKING
+        features.attributes.isNotEmpty() -> ReasonCode.LOW_RISK
+        else -> null
+    }
+
 internal class ReasonResolver(
     private val context: RecommendationContext,
 ) {
@@ -38,15 +50,17 @@ internal class ReasonResolver(
             nearest != null &&
                 Duration.between(nearest.record.recordedAt, context.now) <= Duration.ofDays(config.recentPreferenceDays)
 
-        val healthReason =
-            when {
-                scored.riskVector.isNotEmpty() -> null
-                category in config.gentleCategories -> ReasonCode.GENTLE_COOKING
-                candidateTags.isNotEmpty() -> ReasonCode.LOW_RISK
-                else -> null
-            }
-
-        return listOfNotNull(healthReason, primary, ReasonCode.RECENT_PREFERENCE.takeIf { recent })
+        return listOfNotNull(
+            healthReason(
+                scored.candidate.features,
+                scored.riskVector,
+                config,
+            ),
+            primary,
+            ReasonCode.RECENT_PREFERENCE.takeIf {
+                recent
+            },
+        )
     }
 
     private fun isSimilarCategory(
