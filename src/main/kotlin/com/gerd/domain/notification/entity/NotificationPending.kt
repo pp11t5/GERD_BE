@@ -65,6 +65,9 @@ class NotificationPending(
     @Column(nullable = false, length = 20)
     var status: NotificationPendingStatus = NotificationPendingStatus.PENDING,
 
+    @Column(name = "sent_at")
+    var sentAt: LocalDateTime? = null,
+
     @Id
     @GeneratedValue(strategy = GenerationType. IDENTITY)
     val id: Long? = null,
@@ -73,6 +76,7 @@ class NotificationPending(
 
     fun markSent() {
         status = NotificationPendingStatus.SENT
+        sentAt = LocalDateTime.now()
     }
 
     fun cancel() {
