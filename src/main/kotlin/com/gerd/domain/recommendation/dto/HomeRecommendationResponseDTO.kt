@@ -15,12 +15,10 @@ data class HomeRecommendationResponseDTO(
         val externalId: String,
         @Schema(description = "음식명(음식 DB 표기명)", example = "우동")
         val foodName: String,
-        @Schema(description = "음식 카테고리명(음식 분류 DB의 표시명)", example = "면류")
-        val categoryName: String,
-        @Schema(description = "추천 근거 코드. reason_label과 같은 근거를 가리키며, 확인 가능한 근거가 없으면 null")
-        val reasonCode: ReasonCode?,
-        @Schema(description = "추천 근거 라벨. 확인 가능한 근거가 없으면 null이며 FE는 category_name을 보조 라벨로 표시", example = "비슷한 면류 메뉴")
-        val reasonLabel: String?,
+        @Schema(description = "음식 카테고리 코드(검색 API의 category와 동일). 분류가 없으면 null이며 FE가 코드를 한글명으로 매핑", example = "noodle")
+        val categoryCode: String?,
+        @Schema(description = "추천 근거 코드. 카드당 하나만 내려가며 아직 미확정. 확인 가능한 근거가 없으면 null")
+        val reason: ReasonCode?,
     )
 
     @Schema(description = "PERSONALIZED: 식단·증상 기록 기반 / NO_STATE: 식단 기록만 있고 식후 상태 기록 없음 / NO_RECORD: 식단 기록 없음")
