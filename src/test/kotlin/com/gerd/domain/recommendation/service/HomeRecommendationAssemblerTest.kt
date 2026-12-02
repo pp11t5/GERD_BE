@@ -7,6 +7,7 @@ import com.gerd.domain.recommendation.engine.RecommendationResult
 import com.gerd.domain.recommendation.engine.RecommendedFood
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.util.UUID
 import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO.ReasonCode as ResponseReasonCode
 
 class HomeRecommendationAssemblerTest {
@@ -20,11 +21,13 @@ class HomeRecommendationAssemblerTest {
         vararg reasons: ReasonCode,
     ) = RecommendedFood(id, rank = 1, score = 1.0, reasonCodes = reasons.toList())
 
+    private val udonId = UUID.fromString("9b1c0e6a-2b3c-4d5e-8f90-1a2b3c4d5e6f")
+
     private fun assemble(
         result: RecommendationResult,
-        names: Map<Long, String> = mapOf(1L to "우동"),
+        foods: Map<Long, FoodRef> = mapOf(1L to FoodRef(udonId, "우동")),
         categories: Map<Long, String> = mapOf(1L to "면류"),
-    ) = HomeRecommendationAssembler.assemble(result, names, categories)
+    ) = HomeRecommendationAssembler.assemble(result, foods, categories)
 
     @Test
     fun `프로필 상태를 응답 상태로 옮긴다`() {
@@ -38,7 +41,7 @@ class HomeRecommendationAssemblerTest {
     fun `음식명과 카테고리명을 채운다`() {
         val response = assemble(result(foods = arrayOf(food(1, ReasonCode.SAME_CATEGORY))))
 
-        assertThat(response.foods.single().foodId).isEqualTo(1L)
+        assertThat(response.foods.single().externalId).isEqualTo(udonId.toString())
         assertThat(response.foods.single().foodName).isEqualTo("우동")
         assertThat(response.foods.single().categoryName).isEqualTo("면류")
     }
@@ -88,7 +91,7 @@ class HomeRecommendationAssemblerTest {
     fun `음식 정보를 찾을 수 없는 추천은 건너뛴다`() {
         val response = assemble(result(foods = arrayOf(food(1), food(99))))
 
-        assertThat(response.foods.map { it.foodId }).containsExactly(1L)
+        assertThat(response.foods.map { it.externalId }).containsExactly(udonId.toString())
     }
 
     @Test
