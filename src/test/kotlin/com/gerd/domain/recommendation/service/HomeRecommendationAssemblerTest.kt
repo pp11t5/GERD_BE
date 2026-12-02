@@ -26,7 +26,7 @@ class HomeRecommendationAssemblerTest {
     private fun assemble(
         result: RecommendationResult,
         foods: Map<Long, FoodRef> = mapOf(1L to FoodRef(udonId, "우동")),
-        categories: Map<Long, String> = mapOf(1L to "면류"),
+        categories: Map<Long, String> = mapOf(1L to "noodle"),
     ) = HomeRecommendationAssembler.assemble(result, foods, categories)
 
     @Test
@@ -38,53 +38,54 @@ class HomeRecommendationAssemblerTest {
     }
 
     @Test
-    fun `음식명과 카테고리명을 채운다`() {
+    fun `음식명과 카테고리 코드를 채운다`() {
         val response = assemble(result(foods = arrayOf(food(1, ReasonCode.SAME_CATEGORY))))
 
         assertThat(response.foods.single().externalId).isEqualTo(udonId.toString())
         assertThat(response.foods.single().foodName).isEqualTo("우동")
-        assertThat(response.foods.single().categoryName).isEqualTo("면류")
+        assertThat(response.foods.single().categoryCode).isEqualTo("noodle")
     }
 
     @Test
-    fun `같은 카테고리와 유사 카테고리는 카테고리명 문구를 쓴다`() {
+    fun `같은 카테고리와 유사 카테고리는 각각의 근거를 쓴다`() {
         val same = assemble(result(foods = arrayOf(food(1, ReasonCode.SAME_CATEGORY))))
         val similar = assemble(result(foods = arrayOf(food(1, ReasonCode.SIMILAR_CATEGORY))))
 
-        assertThat(same.foods.single().reasonLabel).isEqualTo("비슷한 면류 메뉴")
-        assertThat(similar.foods.single().reasonLabel).isEqualTo("비슷한 면류 메뉴")
+        assertThat(same.foods.single().reason).isEqualTo(ResponseReasonCode.SAME_CATEGORY)
+        assertThat(similar.foods.single().reason).isEqualTo(ResponseReasonCode.SIMILAR_CATEGORY)
     }
 
     @Test
-    fun `공통 속성 이유는 특징 문구를 쓴다`() {
+    fun `공통 속성 이유는 공통 속성 근거를 쓴다`() {
         val response = assemble(result(foods = arrayOf(food(1, ReasonCode.SHARED_ATTRIBUTE))))
 
-        assertThat(response.foods.single().reasonLabel).isEqualTo("비슷한 특징의 메뉴")
+        assertThat(response.foods.single().reason).isEqualTo(ResponseReasonCode.SHARED_ATTRIBUTE)
     }
 
     @Test
-    fun `건강 기준 이유는 취향 이유보다 먼저 문구가 된다`() {
-        val gentle = assemble(result(foods = arrayOf(food(1, ReasonCode.GENTLE_COOKING, ReasonCode.SAME_CATEGORY))))
-        val lowRisk = assemble(result(foods = arrayOf(food(1, ReasonCode.LOW_RISK, ReasonCode.SAME_CATEGORY))))
+    fun `건강 기준 이유는 취향 이유보다 먼저 쓴다`() {
+        fun reason(vararg reasons: ReasonCode) = assemble(result(foods = arrayOf(food(1, *reasons)))).foods.single().reason
 
-        assertThat(gentle.foods.single().reasonLabel).isEqualTo("부드러운 조리법")
-        assertThat(lowRisk.foods.single().reasonLabel).isEqualTo("기록된 자극 요소가 없는 메뉴")
+        assertThat(reason(ReasonCode.GENTLE_COOKING, ReasonCode.SAME_CATEGORY)).isEqualTo(ResponseReasonCode.GENTLE_COOKING)
+        assertThat(reason(ReasonCode.LOW_RISK, ReasonCode.SAME_CATEGORY)).isEqualTo(ResponseReasonCode.LOW_RISK)
     }
 
     @Test
-    fun `근거가 없거나 최근 선호만 있으면 reasonLabel은 null`() {
+    fun `근거가 없거나 최근 선호만 있으면 reason은 null`() {
         val none = assemble(result(foods = arrayOf(food(1))))
         val recentOnly = assemble(result(foods = arrayOf(food(1, ReasonCode.RECENT_PREFERENCE))))
+        val noCategory = assemble(result(foods = arrayOf(food(1, ReasonCode.SAME_CATEGORY))), categories = emptyMap())
 
-        assertThat(none.foods.single().reasonLabel).isNull()
-        assertThat(recentOnly.foods.single().reasonLabel).isNull()
+        assertThat(none.foods.single().reason).isNull()
+        assertThat(recentOnly.foods.single().reason).isNull()
+        assertThat(noCategory.foods.single().reason).isNull()
     }
 
     @Test
-    fun `카테고리가 없는 음식은 기타로 표시한다`() {
+    fun `카테고리가 없는 음식은 카테고리 코드가 null이다`() {
         val response = assemble(result(foods = arrayOf(food(1))), categories = emptyMap())
 
-        assertThat(response.foods.single().categoryName).isEqualTo("기타")
+        assertThat(response.foods.single().categoryCode).isNull()
     }
 
     @Test
@@ -92,28 +93,5 @@ class HomeRecommendationAssemblerTest {
         val response = assemble(result(foods = arrayOf(food(1), food(99))))
 
         assertThat(response.foods.map { it.externalId }).containsExactly(udonId.toString())
-    }
-
-    @Test
-    fun `reasonCode는 reasonLabel과 같은 근거를 가리킨다`() {
-        fun code(vararg reasons: ReasonCode) = assemble(result(foods = arrayOf(food(1, *reasons)))).foods.single().reasonCode
-
-        assertThat(code(ReasonCode.GENTLE_COOKING, ReasonCode.SAME_CATEGORY)).isEqualTo(ResponseReasonCode.GENTLE_COOKING)
-        assertThat(code(ReasonCode.LOW_RISK, ReasonCode.SAME_CATEGORY)).isEqualTo(ResponseReasonCode.LOW_RISK)
-        assertThat(code(ReasonCode.SAME_CATEGORY)).isEqualTo(ResponseReasonCode.SAME_CATEGORY)
-        assertThat(code(ReasonCode.SIMILAR_CATEGORY)).isEqualTo(ResponseReasonCode.SIMILAR_CATEGORY)
-        assertThat(code(ReasonCode.SHARED_ATTRIBUTE)).isEqualTo(ResponseReasonCode.SHARED_ATTRIBUTE)
-    }
-
-    @Test
-    fun `근거가 없으면 reasonCode도 null`() {
-        val none = assemble(result(foods = arrayOf(food(1))))
-        val recentOnly = assemble(result(foods = arrayOf(food(1, ReasonCode.RECENT_PREFERENCE))))
-        val noCategory = assemble(result(foods = arrayOf(food(1, ReasonCode.SAME_CATEGORY))), categories = emptyMap())
-
-        assertThat(none.foods.single().reasonCode).isNull()
-        assertThat(recentOnly.foods.single().reasonCode).isNull()
-        assertThat(noCategory.foods.single().reasonCode).isNull()
-        assertThat(noCategory.foods.single().reasonLabel).isNull()
     }
 }

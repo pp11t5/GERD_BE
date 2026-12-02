@@ -15,26 +15,22 @@ data class FoodRef(
 )
 
 object HomeRecommendationAssembler {
-    private const val DEFAULT_CATEGORY_NAME = "기타"
-
     fun assemble(
         result: RecommendationResult,
         foods: Map<Long, FoodRef>,
-        categoryNames: Map<Long, String>,
+        categoryCodes: Map<Long, String>,
     ): HomeRecommendationResponseDTO =
         HomeRecommendationResponseDTO(
             profileStatus = profileStatus(result.profileStatus),
             foods =
                 result.recommendations.mapNotNull { food ->
                     val ref = foods[food.foodId] ?: return@mapNotNull null
-                    val categoryName = categoryNames[food.foodId]
-                    val reason = reason(food.reasonCodes, categoryName)
+                    val categoryCode = categoryCodes[food.foodId]
                     RecommendedFoodDTO(
                         externalId = ref.externalId.toString(),
                         foodName = ref.name,
-                        categoryName = categoryName ?: DEFAULT_CATEGORY_NAME,
-                        reasonCode = reason?.first,
-                        reasonLabel = reason?.second,
+                        categoryCode = categoryCode,
+                        reason = reason(food.reasonCodes, categoryCode != null),
                     )
                 },
         )
@@ -48,31 +44,14 @@ object HomeRecommendationAssembler {
 
     private fun reason(
         codes: List<ReasonCode>,
-        categoryName: String?,
-    ): Pair<ResponseReasonCode, String>? =
+        hasCategory: Boolean,
+    ): ResponseReasonCode? =
         when {
-            ReasonCode.GENTLE_COOKING in codes -> {
-                ResponseReasonCode.GENTLE_COOKING to "부드러운 조리법"
-            }
-
-            ReasonCode.LOW_RISK in codes -> {
-                ResponseReasonCode.LOW_RISK to "기록된 자극 요소가 없는 메뉴"
-            }
-
-            categoryName != null && ReasonCode.SAME_CATEGORY in codes -> {
-                ResponseReasonCode.SAME_CATEGORY to "비슷한 $categoryName 메뉴"
-            }
-
-            categoryName != null && ReasonCode.SIMILAR_CATEGORY in codes -> {
-                ResponseReasonCode.SIMILAR_CATEGORY to "비슷한 $categoryName 메뉴"
-            }
-
-            ReasonCode.SHARED_ATTRIBUTE in codes -> {
-                ResponseReasonCode.SHARED_ATTRIBUTE to "비슷한 특징의 메뉴"
-            }
-
-            else -> {
-                null
-            }
+            ReasonCode.GENTLE_COOKING in codes -> ResponseReasonCode.GENTLE_COOKING
+            ReasonCode.LOW_RISK in codes -> ResponseReasonCode.LOW_RISK
+            hasCategory && ReasonCode.SAME_CATEGORY in codes -> ResponseReasonCode.SAME_CATEGORY
+            hasCategory && ReasonCode.SIMILAR_CATEGORY in codes -> ResponseReasonCode.SIMILAR_CATEGORY
+            ReasonCode.SHARED_ATTRIBUTE in codes -> ResponseReasonCode.SHARED_ATTRIBUTE
+            else -> null
         }
 }
