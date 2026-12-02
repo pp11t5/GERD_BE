@@ -3,9 +3,14 @@ package com.gerd.domain.recommendation.service
 import com.gerd.domain.food.repository.FoodRepository
 import com.gerd.domain.food.service.FoodCategoryReader
 import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO
+import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO.ProfileStatus
+import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO.RecommendedFoodDTO
+import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO.ReasonCode as ResponseReasonCode
 import com.gerd.domain.recommendation.engine.EngineConfig
+import com.gerd.domain.recommendation.engine.ReasonCode
 import com.gerd.domain.recommendation.engine.RecommendationEngine
 import com.gerd.domain.recommendation.engine.RecommendationInput
+import com.gerd.domain.recommendation.engine.RecommendationProfileStatus
 import com.gerd.domain.recommendation.engine.RecommendationResult
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -32,7 +37,7 @@ class HomeRecommendationService(
                 .associate { requireNotNull(it.id) to FoodRef(requireNotNull(it.externalId), it.name) }
         val categoryCodes = foodCategoryReader.loadPrimaryByFoodIds(foodIds)
 
-        return HomeRecommendationAssembler.assemble(result, foods, categoryCodes)
+        return result.toHomeRecommendationResponse(foods, categoryCodes)
     }
 
     internal fun recommend(
@@ -52,3 +57,35 @@ class HomeRecommendationService(
         )
     }
 }
+
+internal fun RecommendationResult.toHomeRecommendationResponse(
+    foods: Map<Long, FoodRef>,
+    categoryCodes: Map<Long, String>,
+): HomeRecommendationResponseDTO =
+    HomeRecommendationResponseDTO(
+        profileStatus =
+            when (profileStatus) {
+                RecommendationProfileStatus.PERSONALIZED -> ProfileStatus.PERSONALIZED
+                RecommendationProfileStatus.NO_STATE -> ProfileStatus.NO_STATE
+                RecommendationProfileStatus.NO_RECORD -> ProfileStatus.NO_RECORD
+            },
+        foods =
+            recommendations.mapNotNull { food ->
+                val ref = foods[food.foodId] ?: return@mapNotNull null
+                val categoryCode = categoryCodes[food.foodId]
+                RecommendedFoodDTO(
+                    externalId = ref.externalId.toString(),
+                    foodName = ref.name,
+                    categoryCode = categoryCode,
+                    reason =
+                        when {
+                            ReasonCode.GENTLE_COOKING in food.reasonCodes -> ResponseReasonCode.GENTLE_COOKING
+                            ReasonCode.LOW_RISK in food.reasonCodes -> ResponseReasonCode.LOW_RISK
+                            categoryCode != null && ReasonCode.SAME_CATEGORY in food.reasonCodes -> ResponseReasonCode.SAME_CATEGORY
+                            categoryCode != null && ReasonCode.SIMILAR_CATEGORY in food.reasonCodes -> ResponseReasonCode.SIMILAR_CATEGORY
+                            ReasonCode.SHARED_ATTRIBUTE in food.reasonCodes -> ResponseReasonCode.SHARED_ATTRIBUTE
+                            else -> null
+                        },
+                )
+            },
+    )
