@@ -19,6 +19,10 @@ internal class DiversityReranker {
             }
         }
         val filled = picked + skipped.take(config.limit - picked.size)
-        return filled.sortedBy { sorted.indexOf(it) }
+        val originalIndices =
+            buildMap {
+                sorted.forEachIndexed { index, candidate -> putIfAbsent(candidate, index) }
+            }
+        return filled.sortedBy { originalIndices.getValue(it) }
     }
 }

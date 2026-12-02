@@ -4,7 +4,10 @@ internal class ColdStartRecommender(
     private val candidateFilter: CandidateFilter,
     private val diversityReranker: DiversityReranker,
 ) {
-    fun recommend(input: RecommendationInput): RecommendationResult {
+    fun recommend(
+        input: RecommendationInput,
+        profileStatus: RecommendationProfileStatus = RecommendationProfileStatus.NO_RECORD,
+    ): RecommendationResult {
         val config = input.config
         val riskProfile = UserRiskProfile.build(input.user, emptyList(), input.recentSymptoms, input.now, config)
         val situation = situationMultipliers(input.now, config)
@@ -32,6 +35,6 @@ internal class ColdStartRecommender(
                     listOfNotNull(healthReason(it.candidate.features, it.riskVector, config)),
                 )
             }
-        return RecommendationResult(recommendations, RecommendationProfileStatus.NO_RECORD, config.modelVersion)
+        return RecommendationResult(recommendations, profileStatus, config.modelVersion)
     }
 }
