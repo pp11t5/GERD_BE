@@ -65,14 +65,15 @@ class NotificationPending(
     @Column(nullable = false, length = 20)
     var status: NotificationPendingStatus = NotificationPendingStatus.PENDING,
 
-    @Column(name = "sent_at")
-    var sentAt: LocalDateTime? = null,
-
     @Id
     @GeneratedValue(strategy = GenerationType. IDENTITY)
     val id: Long? = null,
 
 ) : BaseTimeEntity() {
+
+    @Column(name = "sent_at")
+    var sentAt: LocalDateTime? = null
+        protected set
 
     fun markSent() {
         status = NotificationPendingStatus.SENT
