@@ -71,8 +71,13 @@ class NotificationPending(
 
 ) : BaseTimeEntity() {
 
+    @Column(name = "sent_at")
+    var sentAt: LocalDateTime? = null
+        protected set
+
     fun markSent() {
         status = NotificationPendingStatus.SENT
+        sentAt = LocalDateTime.now()
     }
 
     fun cancel() {
