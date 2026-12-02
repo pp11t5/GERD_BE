@@ -15,7 +15,7 @@ class RecommendationEngine {
 
         if (context.profile.isEmpty()) {
             return ColdStartRecommender(candidateFilter, diversityReranker)
-                .recommend(input, RecommendationProfileStatus.NO_STATE)
+                .recommend(input, context.status)
         }
 
         val scorer = CandidateScorer(context)

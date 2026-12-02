@@ -72,6 +72,13 @@ class RecommendationEngineTest {
 
             assertThat(result.profileStatus).isEqualTo(RecommendationProfileStatus.PERSONALIZED)
         }
+
+        @Test
+        fun `프로필이 비어 있어도 식후 상태가 있으면 PERSONALIZED`() {
+            val result = recommend(listOf(record(1, state = MealState.COMFORTABLE)), listOf(candidate(2, "rice")))
+
+            assertThat(result.profileStatus).isEqualTo(RecommendationProfileStatus.PERSONALIZED)
+        }
     }
 
     @Nested
