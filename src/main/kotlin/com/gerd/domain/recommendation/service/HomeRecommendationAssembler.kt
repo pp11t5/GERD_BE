@@ -6,26 +6,32 @@ import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO.Recommen
 import com.gerd.domain.recommendation.engine.ReasonCode
 import com.gerd.domain.recommendation.engine.RecommendationProfileStatus
 import com.gerd.domain.recommendation.engine.RecommendationResult
+import java.util.UUID
 import com.gerd.domain.recommendation.dto.HomeRecommendationResponseDTO.ReasonCode as ResponseReasonCode
+
+data class FoodRef(
+    val externalId: UUID,
+    val name: String,
+)
 
 object HomeRecommendationAssembler {
     private const val DEFAULT_CATEGORY_NAME = "기타"
 
     fun assemble(
         result: RecommendationResult,
-        foodNames: Map<Long, String>,
+        foods: Map<Long, FoodRef>,
         categoryNames: Map<Long, String>,
     ): HomeRecommendationResponseDTO =
         HomeRecommendationResponseDTO(
             profileStatus = profileStatus(result.profileStatus),
             foods =
                 result.recommendations.mapNotNull { food ->
-                    val name = foodNames[food.foodId] ?: return@mapNotNull null
+                    val ref = foods[food.foodId] ?: return@mapNotNull null
                     val categoryName = categoryNames[food.foodId]
                     val reason = reason(food.reasonCodes, categoryName)
                     RecommendedFoodDTO(
-                        foodId = food.foodId,
-                        foodName = name,
+                        externalId = ref.externalId.toString(),
+                        foodName = ref.name,
                         categoryName = categoryName ?: DEFAULT_CATEGORY_NAME,
                         reasonCode = reason?.first,
                         reasonLabel = reason?.second,

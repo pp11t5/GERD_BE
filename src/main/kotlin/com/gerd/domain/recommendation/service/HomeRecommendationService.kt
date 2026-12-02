@@ -26,7 +26,10 @@ class HomeRecommendationService(
         val result = recommend(userId)
         val foodIds = result.recommendations.map { it.foodId }
 
-        val foodNames = foodRepository.findAllById(foodIds).associate { requireNotNull(it.id) to it.name }
+        val foods =
+            foodRepository
+                .findAllById(foodIds)
+                .associate { requireNotNull(it.id) to FoodRef(requireNotNull(it.externalId), it.name) }
         val displayNames = foodCategoryReader.getAll().associate { it.code to it.displayName }
         val categoryNames =
             foodCategoryReader
@@ -34,7 +37,7 @@ class HomeRecommendationService(
                 .mapNotNull { (foodId, code) -> displayNames[code]?.let { foodId to it } }
                 .toMap()
 
-        return HomeRecommendationAssembler.assemble(result, foodNames, categoryNames)
+        return HomeRecommendationAssembler.assemble(result, foods, categoryNames)
     }
 
     internal fun recommend(

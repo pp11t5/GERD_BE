@@ -11,8 +11,8 @@ data class HomeRecommendationResponseDTO(
 ) {
     @Schema(description = "추천 음식 카드")
     data class RecommendedFoodDTO(
-        @Schema(description = "음식 ID. 카드 탭 시 식단 판정 페이지로 전달", example = "101")
-        val foodId: Long,
+        @Schema(description = "음식 외부 식별자(UUID). 카드 탭 시 식단 판정 페이지로 전달", example = "9b1c0e6a-2b3c-4d5e-8f90-1a2b3c4d5e6f")
+        val externalId: String,
         @Schema(description = "음식명(음식 DB 표기명)", example = "우동")
         val foodName: String,
         @Schema(description = "음식 카테고리명(음식 분류 DB의 표시명)", example = "면류")
