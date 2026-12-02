@@ -13,6 +13,12 @@ import com.gerd.domain.judgment.dto.JudgmentResponseDTO
 import com.gerd.domain.judgment.dto.LlmInputSnapshotDTO
 import com.gerd.domain.judgment.dto.LlmInputSnapshotDTO.TagDTO
 import com.gerd.domain.judgment.dto.UserContext
+import com.gerd.domain.judgment.dto.enums.SymptomSensitivity
+import com.gerd.domain.recommendation.engine.EngineConfig
+import com.gerd.domain.recommendation.engine.SymptomLevel
+import com.gerd.domain.recommendation.engine.SymptomSignal
+import com.gerd.domain.recommendation.engine.UserRiskProfile
+import com.gerd.domain.recommendation.engine.UserSignals
 import com.gerd.domain.judgment.dto.SubstituteCandidateDTO
 import com.gerd.domain.meal.repository.MealRecordRepository
 import com.gerd.domain.onboarding.repository.UserAllergenRepository
@@ -24,7 +30,9 @@ import com.gerd.domain.symptom.repository.SymptomRepository
 import com.gerd.global.apiPayload.GeneralException
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
@@ -69,6 +77,7 @@ class JudgmentContextReader(
                 userTriggers = emptyList(),
                 userAllergens = emptyList(),
                 symptomCodes = emptyList(),
+                symptomSensitivity = loadSymptomSensitivity(userId),
                 stateRecords = loadStateRecords(userId, foodId),
             )
         }
@@ -86,6 +95,7 @@ class JudgmentContextReader(
             userAllergens = userAllergenRepository.findAllergensByUserId(userId)
                 .map { TagDTO(it.code, it.displayName) },
             symptomCodes = userSymptomRepository.findByIdUserId(userId).map { it.id.symptomCode },
+            symptomSensitivity = loadSymptomSensitivity(userId),
             history = loadHistory(userId, food.name, category),
             stateRecords = loadStateRecords(userId, foodId),
         )
@@ -95,7 +105,25 @@ class JudgmentContextReader(
         userTriggers = userTriggerRepository.findTriggerLabelsByUserId(userId).map { TagDTO(it.code, it.displayName) },
         userAllergens = userAllergenRepository.findAllergensByUserId(userId).map { TagDTO(it.code, it.displayName) },
         symptomCodes = userSymptomRepository.findByIdUserId(userId).map { it.id.symptomCode },
+        symptomSensitivity = loadSymptomSensitivity(userId),
     )
+
+    private fun loadSymptomSensitivity(userId: Long): SymptomSensitivity {
+        val config = EngineConfig()
+        val now = Instant.now()
+        val signals = symptomRepository
+            .findByUser_IdAndOccurredAtAfter(userId, LocalDateTime.now().minusDays(config.sensitivityWindowDays))
+            .mapNotNull {
+                val level = when (it.symptomState) {
+                    SymptomState.SEVERE -> SymptomLevel.SEVERE
+                    SymptomState.UNCOMFORTABLE -> SymptomLevel.UNCOMFORTABLE
+                    else -> return@mapNotNull null
+                }
+                SymptomSignal(level, it.occurredAt.atZone(ZoneId.systemDefault()).toInstant())
+            }
+        val profile = UserRiskProfile.build(UserSignals(), emptyList(), signals, now, config)
+        return SymptomSensitivity.fromScore(profile.sensitivity)
+    }
 
     fun loadHistoryForText(userId: Long, foodName: String): LlmInputSnapshotDTO.HistorySnapshotDTO =
         loadHistory(userId, foodName, category = null)

@@ -27,6 +27,6 @@ class JudgmentCacheKeyFactory {
 
     companion object {
         // L8/L11/L12 배포: 복용약 제거·트리거 집합 변경·안전 룰 정책 변경을 기존 캐시와 절연한다.
-        const val CACHE_KEY_VERSION = "judgment-v2"
+        const val CACHE_KEY_VERSION = "judgment-v3"
     }
 }

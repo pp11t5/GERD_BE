@@ -2,6 +2,7 @@ package com.gerd.domain.auth.scheduler
 
 import com.gerd.domain.auth.service.WithdrawService
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.sentry.Sentry
 import org.springframework.context.annotation.Profile
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -22,7 +23,10 @@ class WithDrawScheduler(
             if (userIds.isEmpty()) break
             userIds.forEach { userId ->
                 runCatching { withdrawService.withdrawHardDelete(userId) }
-                    .onFailure { log.error(it) { "하드 삭제 실패 userId=$userId" } }
+                    .onFailure {
+                        log.error(it) { "하드 삭제 실패 userId=$userId" }
+                        Sentry.captureException(it)
+                    }
             }
             lastId = userIds.last()
         }

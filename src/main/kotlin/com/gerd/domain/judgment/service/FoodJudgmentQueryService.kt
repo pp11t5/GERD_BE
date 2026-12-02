@@ -136,6 +136,7 @@ class FoodJudgmentQueryService(
             foodAllergens = llmJudgment.allergenTags.toValidTags(ALLERGEN_CODES),
             userTriggers = userContext.userTriggers,
             userAllergens = userContext.userAllergens,
+            symptomSensitivity = userContext.symptomSensitivity,
         )
 
         return JudgmentResponseFactory.assembleTextCacheable(foodText, llmJudgment, override)
@@ -152,6 +153,7 @@ class FoodJudgmentQueryService(
             foodAllergens = llmJudgment.allergenTags.toValidTags(ALLERGEN_CODES),
             userTriggers = userContext.userTriggers,
             userAllergens = userContext.userAllergens,
+            symptomSensitivity = userContext.symptomSensitivity,
         )
 
         return JudgmentResponseFactory.assembleTextCacheable(context.food.name, llmJudgment, override)
@@ -168,6 +170,7 @@ class FoodJudgmentQueryService(
             foodAllergens = context.foodAllergens,
             userTriggers = context.userTriggers,
             userAllergens = context.userAllergens,
+            symptomSensitivity = context.symptomSensitivity,
         )
 
         // 대체식단은 CAUTION/RISK에만 노출 — LLM 호출이 끝난 뒤 별도 짧은 트랜잭션으로 조회한다

@@ -13,3 +13,9 @@
   - `## 📝 기타 참고사항`
 - 관련 이슈가 있으면 "Issue 번호" 섹션에 `closed #123` 형태로 연결한다.
 - `develop` → `main` 릴리즈 머지 PR은 `.github/PULL_REQUEST_TEMPLATE/release.md` 구조를 따른다 (릴리즈 번호, 릴리즈 요약, 포함된 이슈/PR, 배포 체크리스트). 직전 릴리즈 태그에서 번호를 +1 해서 기재한다.
+
+# 설계 결정 기록
+- 사용자가 설계 방향을 정하거나 바꾸면(의존 방향, 책임 분리, 범위, 네이밍, 대안 기각 등) 그 자리에서 바로 한 줄 기록한다:
+  `python3 .claude/hooks/log-design-decision.py "<결정 내용>" "<맥락/이유>"`
+- 단순 오타·포맷 수정, 이미 정해진 결정을 그대로 따르는 작업은 기록하지 않는다.
+- 기록은 `.claude/hooks/decisions.log`에 `hook=design`으로 쌓이고, `/hook-report`에서 훅 판정과 분리해 보여 준다.

@@ -20,7 +20,7 @@ class SymptomConverter(
     fun parseOccurredAt(raw: String?): LocalDateTime {
         if (raw == null) return LocalDateTime.now()
         return try {
-            OffsetDateTime.parse(raw).toLocalDateTime()
+            OffsetDateTime.parse(raw).withOffsetSameInstant(KST).toLocalDateTime()
         } catch (_: DateTimeParseException) {
             throw GeneralException(SymptomErrorCode.INVALID_DATE_TIME)
         }
@@ -32,7 +32,7 @@ class SymptomConverter(
             symptomState = symptom.symptomState,
             stateTitle = symptom.symptomState.code,
             symptomTypes = symptom.symptomTypes.toList(),
-            occurredAt = symptom.occurredAt.atOffset(ZoneOffset.ofHours(9)).toString(),
+            occurredAt = symptom.occurredAt.atOffset(KST).toString(),
             linkedMeal = linkedMeal,
             memo = symptom.memo,
             analysis = deserializeAnalysis(symptom.analysisJson),
@@ -50,5 +50,9 @@ class SymptomConverter(
                 ),
             ),
         )
+    }
+
+    private companion object {
+        val KST: ZoneOffset = ZoneOffset.ofHours(9)
     }
 }

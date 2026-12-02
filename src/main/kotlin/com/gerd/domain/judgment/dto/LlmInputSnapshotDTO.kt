@@ -1,5 +1,7 @@
 package com.gerd.domain.judgment.dto
 
+import com.gerd.domain.judgment.dto.enums.SymptomSensitivity
+
 /**
  * LLM 입력 스냅샷 — 프롬프트 본문이자 캐시 키의 원천
  *
@@ -23,6 +25,7 @@ data class LlmInputSnapshotDTO(
         val symptoms: List<String>,
         val triggerFoods: List<TagDTO>,
         val allergies: List<TagDTO>,
+        val symptomSensitivity: SymptomSensitivity = SymptomSensitivity.LOW,
     )
 
     data class HistorySnapshotDTO(

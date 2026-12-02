@@ -12,6 +12,9 @@ interface SymptomRepository : JpaRepository<Symptom, Long> , SymptomPatternQuery
     fun findByMealRecordIdIn(mealRecordIds: List<Long>): List<Symptom>
     fun findByUser_IdAndOccurredAtBetweenAndMealRecordIdIsNull(userId: Long, start: LocalDateTime, end: LocalDateTime): List<Symptom>
 
+    // 추천 민감도 계산용 — 식사 연결 여부와 무관한 기간 내 증상
+    fun findByUser_IdAndOccurredAtAfter(userId: Long, since: LocalDateTime): List<Symptom>
+
     fun findByExternalIdAndUser_Id(externalId: UUID, userId: Long): Symptom?
 
     // 가장 최근 증상 기록 조회
