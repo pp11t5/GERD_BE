@@ -13,6 +13,11 @@ class RecommendationEngine {
             RecommendationContext.from(input)
                 ?: return ColdStartRecommender(candidateFilter, diversityReranker).recommend(input)
 
+        if (context.profile.isEmpty()) {
+            return ColdStartRecommender(candidateFilter, diversityReranker)
+                .recommend(input, context.status)
+        }
+
         val scorer = CandidateScorer(context)
         val reasons = ReasonResolver(context)
 
