@@ -16,6 +16,12 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
+
+internal data class FoodRef(
+    val externalId: UUID,
+    val name: String,
+)
 
 @Service
 @Transactional(readOnly = true)
