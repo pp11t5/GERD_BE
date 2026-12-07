@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import java.time.Duration
 
 @Configuration
 class SentryConfig(
@@ -20,6 +21,8 @@ class SentryConfig(
     @Value("\${sentry.send-default-pii:false}") private val sendDefaultPii: Boolean,
     @Value("\${sentry.max-request-body-size:none}") private val maxRequestBodySize: String,
     @Value("\${sentry.exception-resolver-order:-2147483647}") private val exceptionResolverOrder: Int,
+    @Value("\${sentry.client-error.threshold:10}") private val clientErrorThreshold: Int,
+    @Value("\${sentry.client-error.window-seconds:300}") private val clientErrorWindowSeconds: Long,
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -30,6 +33,11 @@ class SentryConfig(
             log.info("Sentry DSN not configured, skipping initialization")
             return
         }
+
+        val clientErrorGate = RepeatedClientErrorGate(
+            threshold = clientErrorThreshold,
+            windowMillis = Duration.ofSeconds(clientErrorWindowSeconds).toMillis(),
+        )
 
         Sentry.init { options ->
             options.dsn = dsn
@@ -43,7 +51,7 @@ class SentryConfig(
             options.isSendDefaultPii = sendDefaultPii
             options.maxRequestBodySize = parseRequestSize(maxRequestBodySize)
             options.beforeSend = io.sentry.SentryOptions.BeforeSendCallback { event, _ ->
-                if (ClientErrorFilter.isClientError(event.throwable)) {
+                if (ClientErrorFilter.isClientError(event.throwable) && clientErrorGate.filter(event) == null) {
                     return@BeforeSendCallback null
                 }
                 event.request?.headers?.apply {
