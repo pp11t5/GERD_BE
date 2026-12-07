@@ -244,6 +244,27 @@ class SentryWebhookServiceTest {
         }
 
         @Test
+        fun `priority와 발동한 룰 이름이 있으면 Priority, Rule 필드로 표시한다`() {
+            val payload = """
+                {
+                  "data": {
+                    "triggered_rule": "Notify via CAN-I-EAT-It Discord Alert",
+                    "event": { "title": "서버 오류", "priority": "high", "environment": "production" }
+                  }
+                }
+            """.trimIndent().toByteArray()
+
+            service.receive(payload, signatureOf(payload))
+
+            val captor = argumentCaptor<DiscordWebhookMessage>()
+            verify(discordWebhookClient).send(eq(properties.discordWebhookUrl), captor.capture())
+            assertThat(captor.firstValue.embeds.single().fields).contains(
+                DiscordEmbedField("Priority", "high", true),
+                DiscordEmbedField("Rule", "Notify via CAN-I-EAT-It Discord Alert", true),
+            )
+        }
+
+        @Test
         fun `서명이 다르면 Discord로 전달하지 않는다`() {
             val payload = "{}".toByteArray()
 

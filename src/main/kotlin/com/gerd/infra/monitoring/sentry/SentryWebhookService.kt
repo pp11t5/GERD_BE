@@ -54,6 +54,9 @@ class SentryWebhookService(
             DiscordEmbedField(name = "Level", value = level.take(MAX_TAG_FIELD_LENGTH), inline = true),
         )
         extractRelease(event)?.let { fields += DiscordEmbedField(name = "Release", value = it, inline = true) }
+        extractPriority(issue, event)?.let { fields += DiscordEmbedField(name = "Priority", value = it, inline = true) }
+        data.path("triggered_rule").asText(null)?.takeIf(String::isNotBlank)
+            ?.let { fields += DiscordEmbedField(name = "Rule", value = it.take(MAX_TAG_FIELD_LENGTH), inline = true) }
         if (culprit.isNotBlank()) {
             fields += DiscordEmbedField(name = "Culprit", value = "`${culprit.take(MAX_CULPRIT_LENGTH)}`", inline = false)
         }
@@ -110,6 +113,12 @@ class SentryWebhookService(
 
     private fun parseTimestamp(value: String?): String? =
         value?.let { runCatching { Instant.parse(it).toString() }.getOrNull() }
+
+    private fun extractPriority(issue: JsonNode, event: JsonNode): String? =
+        listOf(issue.path("priority"), event.path("priority"))
+            .firstOrNull { it.isString && it.asText().isNotBlank() }
+            ?.asText()
+            ?.take(MAX_TAG_FIELD_LENGTH)
 
     private fun extractProjectName(data: JsonNode, issue: JsonNode, event: JsonNode): String {
         val project = issue.path("project").takeIf { !it.isMissingNode }
