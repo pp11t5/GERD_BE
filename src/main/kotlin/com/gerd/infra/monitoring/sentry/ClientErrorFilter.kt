@@ -18,6 +18,19 @@ object ClientErrorFilter {
         else -> isRequestError(throwable)
     }
 
+    fun isExcludedFromRepeatAlert(throwable: Throwable): Boolean = statusOf(throwable) == HttpStatus.UNAUTHORIZED.value()
+
+    fun keyOf(throwable: Throwable): String = when (throwable) {
+        is GeneralException -> "${throwable.javaClass.simpleName}:${throwable.errorCode.code}"
+        else -> throwable.javaClass.name
+    }
+
+    private fun statusOf(throwable: Throwable): Int? = when (throwable) {
+        is GeneralException -> throwable.errorCode.httpStatus.value()
+        is ErrorResponse -> throwable.statusCode.value()
+        else -> if (isRequestError(throwable)) HttpStatus.BAD_REQUEST.value() else null
+    }
+
     private fun isRequestError(throwable: Throwable): Boolean =
         throwable is ConstraintViolationException ||
             throwable is MethodArgumentTypeMismatchException ||
