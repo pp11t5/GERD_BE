@@ -19,7 +19,9 @@ data class InquiryImageUploadDTO(
     val contentLength: Long,
 )
 
-data class InquiryImagePresignResponseDTO(val uploads: List<InquiryImagePresignedDTO>)
+data class InquiryImagePresignResponseDTO(
+    val uploads: List<InquiryImagePresignedDTO>,
+)
 
 data class InquiryImagePresignedDTO(
     val sessionId: Long,
