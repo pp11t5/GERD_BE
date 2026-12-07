@@ -8,6 +8,7 @@ import com.gerd.domain.inquiry.dto.InquiryRequestDTO
 import com.gerd.domain.inquiry.entity.Inquiry
 import com.gerd.domain.inquiry.entity.InquiryType
 import com.gerd.domain.inquiry.event.InquiryImageUploadEvent
+import com.gerd.domain.inquiry.event.InquirySubmittedEvent
 import com.gerd.domain.inquiry.repository.InquiryRepository
 import com.gerd.global.apiPayload.GeneralException
 import org.assertj.core.api.Assertions.assertThat
@@ -68,7 +69,8 @@ class InquiryCommandServiceTest {
         assertThat(saved.type).isEqualTo(InquiryType.FEATURE)
         assertThat(saved.content).isEqualTo("기능 제안")
         assertThat(saved.email).isEqualTo("me@test.com")
-        verify(eventPublisher, never()).publishEvent(any<Any>())
+        verify(eventPublisher).publishEvent(InquirySubmittedEvent(5L, InquiryType.FEATURE, "기능 제안", "me@test.com", 0))
+        verify(eventPublisher, never()).publishEvent(any<InquiryImageUploadEvent>())
     }
 
     @Test
@@ -101,6 +103,7 @@ class InquiryCommandServiceTest {
         assertThat(saved.type).isEqualTo(InquiryType.BUG)
         assertThat(saved.imageKeys).isEqualTo("k1\nk2")
         verify(eventPublisher).publishEvent(InquiryImageUploadEvent(5L, listOf("k1", "k2")))
+        verify(eventPublisher).publishEvent(InquirySubmittedEvent(5L, InquiryType.BUG, "버그", null, 2))
     }
 
     @Test
@@ -116,7 +119,8 @@ class InquiryCommandServiceTest {
                 firstValue
             }
         assertThat(saved.imageKeys).isNull()
-        verify(eventPublisher, never()).publishEvent(any<Any>())
+        verify(eventPublisher, never()).publishEvent(any<InquiryImageUploadEvent>())
+        verify(eventPublisher).publishEvent(InquirySubmittedEvent(5L, InquiryType.BUG, "버그", null, 0))
     }
 
     @Test
@@ -128,5 +132,6 @@ class InquiryCommandServiceTest {
             .extracting { (it as GeneralException).errorCode }
             .isEqualTo(AuthErrorCode.USER_NOT_FOUND)
         verify(inquiryRepository, never()).save(any<Inquiry>())
+        verify(eventPublisher, never()).publishEvent(any<InquirySubmittedEvent>())
     }
 }
