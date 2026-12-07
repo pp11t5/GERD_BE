@@ -20,23 +20,17 @@ class Inquiry(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     val user: User,
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     val type: InquiryType,
-
     @Column(nullable = false, columnDefinition = "TEXT")
     val content: String,
-
     @Column(length = 254)
     val email: String?,
-
     @Column(name = "image_keys", columnDefinition = "TEXT")
     val imageKeys: String? = null,
-
     @Column(nullable = false) var answered: Boolean = false,
     @Column(nullable = false) var resolved: Boolean = false,
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "inquiry_id")

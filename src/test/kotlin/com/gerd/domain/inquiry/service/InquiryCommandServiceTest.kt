@@ -26,7 +26,6 @@ import java.util.Optional
 
 @ExtendWith(MockitoExtension::class)
 class InquiryCommandServiceTest {
-
     @Mock
     private lateinit var inquiryRepository: InquiryRepository
 
@@ -61,10 +60,11 @@ class InquiryCommandServiceTest {
         val response = service.submitFeature(userId, InquiryRequestDTO("  기능 제안  ", " me@test.com "))
 
         assertThat(response.inquiryId).isEqualTo(5L)
-        val saved = argumentCaptor<Inquiry>().run {
-            verify(inquiryRepository).save(capture())
-            firstValue
-        }
+        val saved =
+            argumentCaptor<Inquiry>().run {
+                verify(inquiryRepository).save(capture())
+                firstValue
+            }
         assertThat(saved.type).isEqualTo(InquiryType.FEATURE)
         assertThat(saved.content).isEqualTo("기능 제안")
         assertThat(saved.email).isEqualTo("me@test.com")
@@ -77,10 +77,11 @@ class InquiryCommandServiceTest {
 
         service.submitOther(userId, InquiryRequestDTO("기타"))
 
-        val saved = argumentCaptor<Inquiry>().run {
-            verify(inquiryRepository).save(capture())
-            firstValue
-        }
+        val saved =
+            argumentCaptor<Inquiry>().run {
+                verify(inquiryRepository).save(capture())
+                firstValue
+            }
         assertThat(saved.type).isEqualTo(InquiryType.OTHER)
         assertThat(saved.email).isNull()
     }
@@ -92,10 +93,11 @@ class InquiryCommandServiceTest {
 
         service.submitBug(userId, BugInquiryRequestDTO("버그", null, listOf(1L, 2L)))
 
-        val saved = argumentCaptor<Inquiry>().run {
-            verify(inquiryRepository).save(capture())
-            firstValue
-        }
+        val saved =
+            argumentCaptor<Inquiry>().run {
+                verify(inquiryRepository).save(capture())
+                firstValue
+            }
         assertThat(saved.type).isEqualTo(InquiryType.BUG)
         assertThat(saved.imageKeys).isEqualTo("k1\nk2")
         verify(eventPublisher).publishEvent(InquiryImageUploadEvent(5L, listOf("k1", "k2")))
@@ -108,10 +110,11 @@ class InquiryCommandServiceTest {
 
         service.submitBug(userId, BugInquiryRequestDTO("버그"))
 
-        val saved = argumentCaptor<Inquiry>().run {
-            verify(inquiryRepository).save(capture())
-            firstValue
-        }
+        val saved =
+            argumentCaptor<Inquiry>().run {
+                verify(inquiryRepository).save(capture())
+                firstValue
+            }
         assertThat(saved.imageKeys).isNull()
         verify(eventPublisher, never()).publishEvent(any<Any>())
     }

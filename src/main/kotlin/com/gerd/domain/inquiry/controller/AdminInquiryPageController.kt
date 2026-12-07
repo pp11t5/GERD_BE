@@ -12,16 +12,26 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.security.Principal
 
 @Controller
-class AdminInquiryPageController(private val inquiryService: AdminInquiryService) {
+class AdminInquiryPageController(
+    private val inquiryService: AdminInquiryService,
+) {
     @GetMapping("/admin/backoffice/inquiries")
-    fun inquiries(@RequestParam(defaultValue = "0") page: Int, principal: Principal, model: Model): String {
+    fun inquiries(
+        @RequestParam(defaultValue = "0") page: Int,
+        principal: Principal,
+        model: Model,
+    ): String {
         model.addAttribute("inquiries", inquiryService.getPage(maxOf(page, 0)))
         model.addAttribute("adminName", principal.name)
         return "admin/inquiries"
     }
 
     @GetMapping("/admin/backoffice/inquiries/{inquiryId}")
-    fun detail(@PathVariable inquiryId: Long, principal: Principal, model: Model): String {
+    fun detail(
+        @PathVariable inquiryId: Long,
+        principal: Principal,
+        model: Model,
+    ): String {
         model.addAttribute("inquiry", inquiryService.getDetail(inquiryId))
         model.addAttribute("adminName", principal.name)
         return "admin/inquiry-detail"

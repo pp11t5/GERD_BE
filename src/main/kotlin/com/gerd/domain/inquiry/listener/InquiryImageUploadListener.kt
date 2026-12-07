@@ -9,8 +9,9 @@ import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
-class InquiryImageUploadListener(private val imageService: InquiryImageService) {
-
+class InquiryImageUploadListener(
+    private val imageService: InquiryImageService,
+) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     @Async("inquiryImageTaskExecutor")

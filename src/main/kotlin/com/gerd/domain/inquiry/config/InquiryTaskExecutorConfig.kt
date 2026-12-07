@@ -7,13 +7,13 @@ import java.util.concurrent.Executor
 
 @Configuration
 class InquiryTaskExecutorConfig {
-
     @Bean(name = ["inquiryImageTaskExecutor"])
-    fun inquiryImageTaskExecutor(): Executor = ThreadPoolTaskExecutor().apply {
-        corePoolSize = 2
-        maxPoolSize = 5
-        queueCapacity = 100
-        setThreadNamePrefix("inquiry-image-async-")
-        initialize()
-    }
+    fun inquiryImageTaskExecutor(): Executor =
+        ThreadPoolTaskExecutor().apply {
+            corePoolSize = 2
+            maxPoolSize = 5
+            queueCapacity = 100
+            setThreadNamePrefix("inquiry-image-async-")
+            initialize()
+        }
 }
