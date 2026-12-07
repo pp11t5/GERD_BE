@@ -10,6 +10,7 @@ inquiry:
     secret-key: ${R2_SECRET_ACCESS_KEY:}
   webhook:
     discord-url: ${INQUIRY_DISCORD_WEBHOOK_URL:}
+    admin-base-url: ${INQUIRY_ADMIN_BASE_URL:}
 
 spring:
   profiles:
