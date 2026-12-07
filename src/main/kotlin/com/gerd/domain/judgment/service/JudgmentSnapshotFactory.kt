@@ -31,6 +31,7 @@ class JudgmentSnapshotFactory {
                 symptoms = userContext.symptomCodes.sorted(),
                 triggerFoods = userContext.userTriggers.sortedBy { it.code },
                 allergies = userContext.userAllergens.sortedBy { it.code },
+                symptomSensitivity = userContext.symptomSensitivity,
             ),
             history = history,
         )
@@ -48,6 +49,7 @@ class JudgmentSnapshotFactory {
                 symptoms = context.symptomCodes.sorted(),
                 triggerFoods = context.userTriggers.sortedBy { it.code },
                 allergies = context.userAllergens.sortedBy { it.code },
+                symptomSensitivity = context.symptomSensitivity,
             ),
             history = context.history,
         )

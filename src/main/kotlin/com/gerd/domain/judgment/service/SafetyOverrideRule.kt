@@ -2,6 +2,7 @@ package com.gerd.domain.judgment.service
 
 import com.gerd.domain.judgment.dto.LlmInputSnapshotDTO.TagDTO
 import com.gerd.domain.judgment.dto.enums.JudgmentGrade
+import com.gerd.domain.judgment.dto.enums.SymptomSensitivity
 import org.springframework.stereotype.Component
 
 /**
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component
  * - 치명 위험군 알레르겐 교집합: 등급 불문 RISK
  * - 그 외 알레르겐 교집합: RECOMMEND만 CAUTION으로 강등 (LLM의 기존 CAUTION/RISK는 유지)
  * - 트리거 교집합: GERD 트리거는 양·조리법·개인차로 영향이 갈려 일률 RISK는 과잉 — RECOMMEND만 CAUTION으로 강등
+ * - 증상 민감도 HIGH: 사용자 트리거가 아니어도 트리거 태그가 있는 음식의 RECOMMEND를 CAUTION으로 강등
  */
 @Component
 class SafetyOverrideRule {
@@ -20,6 +22,7 @@ class SafetyOverrideRule {
         foodAllergens: List<TagDTO>,
         userTriggers: List<TagDTO>,
         userAllergens: List<TagDTO>,
+        symptomSensitivity: SymptomSensitivity = SymptomSensitivity.LOW,
     ): OverrideResult {
         val allergenMatches = matchByCode(foodAllergens, userAllergens)
         val triggerMatches = matchByCode(foodTriggers, userTriggers)
@@ -29,6 +32,7 @@ class SafetyOverrideRule {
             criticalAllergenMatches.isNotEmpty() -> JudgmentGrade.RISK
             allergenMatches.isNotEmpty() && llmGrade == JudgmentGrade.RECOMMEND -> JudgmentGrade.CAUTION
             triggerMatches.isNotEmpty() && llmGrade == JudgmentGrade.RECOMMEND -> JudgmentGrade.CAUTION
+            symptomSensitivity == SymptomSensitivity.HIGH && foodTriggers.isNotEmpty() && llmGrade == JudgmentGrade.RECOMMEND -> JudgmentGrade.CAUTION
             else -> llmGrade
         }
         return OverrideResult(grade, allergenMatches, criticalAllergenMatches, triggerMatches)
