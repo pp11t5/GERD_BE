@@ -25,8 +25,8 @@ interface HomeRecommendationApi {
 
             응답 필드
             - profile_status: PERSONALIZED | NO_STATE(식단 기록만 있음) | NO_RECORD(식단 기록 없음, 온보딩 정보(알레르기·트리거)만으로 고른 안전한 기본 추천이 내려가며 후보가 없으면 빈 배열)
-            - category_code: 음식 카테고리 코드(검색 API의 category와 동일, 분류가 없으면 null). FE가 코드를 한글명으로 매핑합니다.
-            - reason: 추천 근거 코드. 카드당 하나만 내려가며 아직 미확정입니다(FE와 협의 중). GENTLE_COOKING | LOW_RISK | SAME_CATEGORY | SIMILAR_CATEGORY | SHARED_ATTRIBUTE. 근거가 없으면 null
+            - category_code: 음식 카테고리 코드
+            - reason: 추천 근거 코드. 카드당 하나만 내려가며 아직 미확정입니다. GENTLE_COOKING | LOW_RISK | SAME_CATEGORY | SIMILAR_CATEGORY | SHARED_ATTRIBUTE. 근거가 없으면 null
         """,
     )
     @ApiResponses(SwaggerResponse(responseCode = "200", description = "조회 성공"))
