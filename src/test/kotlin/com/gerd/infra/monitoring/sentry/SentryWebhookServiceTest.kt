@@ -213,6 +213,58 @@ class SentryWebhookServiceTest {
         }
 
         @Test
+        fun `알림 룰 액션 형식이면 event의 title과 web_url 및 url의 프로젝트명을 사용한다`() {
+            val payload = """
+                {
+                  "action": "triggered",
+                  "data": {
+                    "event": {
+                      "title": "GeneralException: Apple 로그인 처리 중 일시적인 오류가 발생했습니다.",
+                      "web_url": "https://org.sentry.io/issues/9/events/abc/",
+                      "url": "https://sentry.io/api/0/projects/org/java-spring-boot/events/abc/",
+                      "level": "fatal",
+                      "environment": "production"
+                    }
+                  }
+                }
+            """.trimIndent().toByteArray()
+
+            service.receive(payload, signatureOf(payload))
+
+            val captor = argumentCaptor<DiscordWebhookMessage>()
+            verify(discordWebhookClient).send(eq(properties.discordWebhookUrl), captor.capture())
+            val embed = captor.firstValue.embeds.single()
+            assertThat(embed.title).contains("GeneralException: Apple 로그인 처리 중 일시적인 오류가 발생했습니다.")
+            assertThat(embed.url).isEqualTo("https://org.sentry.io/issues/9/events/abc/")
+            assertThat(embed.fields).contains(
+                DiscordEmbedField("Project", "java-spring-boot", true),
+                DiscordEmbedField("Environment", "production", true),
+                DiscordEmbedField("Level", "fatal", true),
+            )
+        }
+
+        @Test
+        fun `priority와 발동한 룰 이름이 있으면 Priority, Rule 필드로 표시한다`() {
+            val payload = """
+                {
+                  "data": {
+                    "triggered_rule": "Notify via CAN-I-EAT-It Discord Alert",
+                    "event": { "title": "서버 오류", "priority": "high", "environment": "production" }
+                  }
+                }
+            """.trimIndent().toByteArray()
+
+            service.receive(payload, signatureOf(payload))
+
+            val captor = argumentCaptor<DiscordWebhookMessage>()
+            verify(discordWebhookClient).send(eq(properties.discordWebhookUrl), captor.capture())
+            assertThat(captor.firstValue.embeds.single().fields).contains(
+                DiscordEmbedField("Priority", "high", true),
+                DiscordEmbedField("Rule", "Notify via CAN-I-EAT-It Discord Alert", true),
+            )
+        }
+
+        @Test
         fun `서명이 다르면 Discord로 전달하지 않는다`() {
             val payload = "{}".toByteArray()
 

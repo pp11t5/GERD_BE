@@ -33,13 +33,18 @@ class SentryWebhookService(
         val data = root.path("data")
         val issue = data.path("issue")
         val event = data.path("event")
-        val project = issue.path("project").takeIf { !it.isMissingNode }
-            ?: data.path("project")
-        val title = issue.path("title").asText("Sentry Alert")
-        val description = event.path("message").asText(issue.path("culprit").asText(title))
+        val title = issue.path("title").asText(null)?.takeIf(String::isNotBlank)
+            ?: event.path("title").asText(null)?.takeIf(String::isNotBlank)
+            ?: DEFAULT_TITLE
+        val description = event.path("message").asText(null)?.takeIf(String::isNotBlank)
+            ?: issue.path("culprit").asText(null)?.takeIf(String::isNotBlank)
+            ?: event.path("culprit").asText(null)?.takeIf(String::isNotBlank)
+            ?: title
         val issueUrl = issue.path("web_url").asText(null)
             ?: issue.path("permalink").asText(null)
-        val projectName = project.path("slug").asText(project.path("name").asText("unknown"))
+            ?: event.path("web_url").asText(null)
+            ?: event.path("issue_url").asText(null)
+        val projectName = extractProjectName(data, issue, event)
         val level = event.path("level").asText("error")
         val environment = extractEnvironment(event)
         val culprit = issue.path("culprit").asText(event.path("culprit").asText(""))
@@ -49,6 +54,9 @@ class SentryWebhookService(
             DiscordEmbedField(name = "Level", value = level.take(MAX_TAG_FIELD_LENGTH), inline = true),
         )
         extractRelease(event)?.let { fields += DiscordEmbedField(name = "Release", value = it, inline = true) }
+        extractPriority(issue, event)?.let { fields += DiscordEmbedField(name = "Priority", value = it, inline = true) }
+        data.path("triggered_rule").asText(null)?.takeIf(String::isNotBlank)
+            ?.let { fields += DiscordEmbedField(name = "Rule", value = it.take(MAX_TAG_FIELD_LENGTH), inline = true) }
         if (culprit.isNotBlank()) {
             fields += DiscordEmbedField(name = "Culprit", value = "`${culprit.take(MAX_CULPRIT_LENGTH)}`", inline = false)
         }
@@ -106,6 +114,25 @@ class SentryWebhookService(
     private fun parseTimestamp(value: String?): String? =
         value?.let { runCatching { Instant.parse(it).toString() }.getOrNull() }
 
+    private fun extractPriority(issue: JsonNode, event: JsonNode): String? =
+        listOf(issue.path("priority"), event.path("priority"))
+            .firstOrNull { it.isString && it.asText().isNotBlank() }
+            ?.asText()
+            ?.take(MAX_TAG_FIELD_LENGTH)
+
+    private fun extractProjectName(data: JsonNode, issue: JsonNode, event: JsonNode): String {
+        val project = issue.path("project").takeIf { !it.isMissingNode }
+            ?: data.path("project")
+        project.path("slug").asText(null)?.takeIf(String::isNotBlank)?.let { return it }
+        project.path("name").asText(null)?.takeIf(String::isNotBlank)?.let { return it }
+
+        PROJECT_IN_EVENT_URL.find(event.path("url").asText(""))
+            ?.groupValues?.get(1)
+            ?.let { return it }
+
+        return UNKNOWN_PROJECT
+    }
+
     private fun extractEnvironment(event: JsonNode): String {
         event.path("environment").asText(null)?.takeIf(String::isNotBlank)?.let { return it }
 
@@ -155,6 +182,9 @@ class SentryWebhookService(
         private const val SHORT_SHA_LENGTH = 7
         private const val ENVIRONMENT_TAG = "environment"
         private const val UNKNOWN_ENVIRONMENT = "unknown"
+        private const val UNKNOWN_PROJECT = "unknown"
+        private const val DEFAULT_TITLE = "Sentry Alert"
+        private val PROJECT_IN_EVENT_URL = Regex("/projects/[^/]+/([^/]+)/events/")
         private const val ERROR_COLOR = 15_158_332
         private const val FATAL_COLOR = 10_036_732
         private const val WARNING_COLOR = 15_965_202
