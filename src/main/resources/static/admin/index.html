@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GERD 문의 관리</title>
+<style>body{font-family:system-ui;margin:32px;color:#172033}header{display:flex;justify-content:space-between}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{padding:12px;border-bottom:1px solid #eee;text-align:left}button{padding:7px 10px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;cursor:pointer}</style></head>
+<body><header><h1>문의 관리</h1><button id="logout">로그아웃</button></header><table><thead><tr><th>ID</th><th>유형</th><th>이메일</th><th>답변</th><th>해결</th><th>작성일</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const token=sessionStorage.getItem('gerd_admin_access_token');
+if(!token) location.href='/admin/login.html';
+const headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'};
+async function load(){const r=await fetch('/api/v1/admin/inquiries?page=0',{headers});if(r.status===401||r.status===403)return location.href='/admin/login.html';const b=await r.json();document.querySelector('#rows').innerHTML=(b.result?.content||[]).map(x=>`<tr><td>${x.inquiryId}</td><td>${x.type}</td><td>${x.email||'-'}</td><td>${x.answered?'완료':'미답변'}</td><td>${x.resolved?'완료':'미해결'}</td><td>${x.createdAt||'-'}</td><td><button onclick="detail(${x.inquiryId})">상세</button></td></tr>`).join('');}
+async function detail(id){const r=await fetch('/api/v1/admin/inquiries/'+id,{headers});const b=await r.json();const x=b.result;alert(`문의 #${x.inquiryId}\n\n${x.content}\n\n사진 ${x.imageUrls?.length||0}장`);}
+document.querySelector('#logout').onclick=()=>{sessionStorage.removeItem('gerd_admin_access_token');location.href='/admin/login.html'};load();
+</script></body></html>

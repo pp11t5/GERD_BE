@@ -1,6 +1,16 @@
 server:
   port: ${PORT:8080}
 
+inquiry:
+  storage:
+    bucket: ${R2_BUCKET:}
+    endpoint: ${R2_ENDPOINT:}
+    region: ${R2_REGION:auto}
+    access-key: ${R2_ACCESS_KEY_ID:}
+    secret-key: ${R2_SECRET_ACCESS_KEY:}
+  webhook:
+    discord-url: ${INQUIRY_DISCORD_WEBHOOK_URL:}
+
 spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}

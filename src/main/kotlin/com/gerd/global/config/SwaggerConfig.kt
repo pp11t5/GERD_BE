@@ -6,6 +6,7 @@ import com.gerd.domain.auth.exception.AuthErrorCode
 import com.gerd.domain.fcm.exception.FcmErrorCode
 import com.gerd.domain.food.exception.FoodErrorCode
 import com.gerd.domain.notification.exception.NotificationErrorCode
+import com.gerd.domain.inquiry.exception.InquiryErrorCode
 import com.gerd.domain.onboarding.exception.OnboardingErrorCode
 import com.gerd.global.apiPayload.code.BaseErrorCode
 import com.gerd.global.apiPayload.code.CommonErrorCode
@@ -89,6 +90,7 @@ class SwaggerConfig {
             FcmErrorCode::class.java,
             OnboardingErrorCode::class.java,
             NotificationErrorCode::class.java,
+            InquiryErrorCode::class.java,
         )
 
         return buildString {
