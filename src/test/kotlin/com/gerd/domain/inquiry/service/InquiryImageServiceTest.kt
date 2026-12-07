@@ -28,7 +28,6 @@ import java.util.Optional
 
 @ExtendWith(MockitoExtension::class)
 class InquiryImageServiceTest {
-
     @Mock
     private lateinit var uploadService: UploadService
 
@@ -38,13 +37,18 @@ class InquiryImageServiceTest {
     @Mock
     private lateinit var userRepository: UserRepository
 
-    private val service by lazy { InquiryImageService(uploadService, sessionRepository, userRepository) }
+    @Mock
+    private lateinit var sessionRejector: InquiryUploadSessionRejector
+
+    private val service by lazy { InquiryImageService(uploadService, sessionRepository, userRepository, sessionRejector) }
 
     private val userId = 1L
     private val user = User(id = userId, email = "a@test.com", nickname = "tester")
 
-    private fun image(contentType: String = "image/png", length: Long = 1_000L) =
-        InquiryImageUploadDTO("shot.png", contentType, length)
+    private fun image(
+        contentType: String = "image/png",
+        length: Long = 1_000L,
+    ) = InquiryImageUploadDTO("shot.png", contentType, length)
 
     private fun session(
         owner: Long = userId,
@@ -61,12 +65,12 @@ class InquiryImageServiceTest {
     )
 
     private fun errorCodeOf(block: () -> Unit) =
-        assertThatThrownBy { block() }.isInstanceOf(GeneralException::class.java)
+        assertThatThrownBy { block() }
+            .isInstanceOf(GeneralException::class.java)
             .extracting { (it as GeneralException).errorCode }
 
     @Nested
     inner class `presign 발급` {
-
         @Test
         fun `저장소가 설정되지 않으면 STORAGE_NOT_CONFIGURED 예외`() {
             whenever(uploadService.isConfigured()).thenReturn(false)
@@ -122,17 +126,17 @@ class InquiryImageServiceTest {
 
             service.presign(userId, InquiryImagePresignRequestDTO(listOf(InquiryImageUploadDTO("../../etc/passwd.png", "image/png", 10L))))
 
-            val key = argumentCaptor<String>().run {
-                verify(uploadService).presignPut(capture(), any(), any(), any())
-                firstValue
-            }
+            val key =
+                argumentCaptor<String>().run {
+                    verify(uploadService).presignPut(capture(), any(), any(), any())
+                    firstValue
+                }
             assertThat(key).startsWith("inquiries/").endsWith("-passwd.png").doesNotContain("..")
         }
     }
 
     @Nested
     inner class `업로드 세션 검증` {
-
         @Test
         fun `세션이 없으면 UPLOAD_SESSION_NOT_FOUND 예외`() {
             whenever(sessionRepository.findById(10L)).thenReturn(Optional.empty())
@@ -146,6 +150,7 @@ class InquiryImageServiceTest {
 
             errorCodeOf { service.verify(userId, 10L) }.isEqualTo(InquiryErrorCode.UPLOAD_SESSION_INVALID)
             verify(uploadService, never()).head(any())
+            verify(sessionRejector, never()).reject(any())
         }
 
         @Test
@@ -154,7 +159,7 @@ class InquiryImageServiceTest {
             whenever(sessionRepository.findById(10L)).thenReturn(Optional.of(expired))
 
             errorCodeOf { service.verify(userId, 10L) }.isEqualTo(InquiryErrorCode.UPLOAD_SESSION_INVALID)
-            assertThat(expired.status).isEqualTo(InquiryUploadSessionStatus.REJECTED)
+            verify(sessionRejector).reject(10L)
         }
 
         @Test
@@ -164,7 +169,7 @@ class InquiryImageServiceTest {
             whenever(uploadService.head(s.objectKey)).thenReturn(null)
 
             errorCodeOf { service.verify(userId, 10L) }.isEqualTo(InquiryErrorCode.UPLOAD_SESSION_INVALID)
-            assertThat(s.status).isEqualTo(InquiryUploadSessionStatus.REJECTED)
+            verify(sessionRejector).reject(10L)
         }
 
         @Test
@@ -174,7 +179,7 @@ class InquiryImageServiceTest {
             whenever(uploadService.head(s.objectKey)).thenReturn(UploadMetadata(2_000L, "image/png"))
 
             errorCodeOf { service.verify(userId, 10L) }.isEqualTo(InquiryErrorCode.UPLOAD_SESSION_INVALID)
-            assertThat(s.status).isEqualTo(InquiryUploadSessionStatus.REJECTED)
+            verify(sessionRejector).reject(10L)
             verify(uploadService).delete(s.objectKey)
         }
 
@@ -191,7 +196,6 @@ class InquiryImageServiceTest {
 
     @Nested
     inner class `문의 첨부 검증` {
-
         @Test
         fun `업로드 완료 검증을 마친 세션도 첨부할 수 있고 LINKED가 된다`() {
             val s = session(status = InquiryUploadSessionStatus.VERIFIED)
