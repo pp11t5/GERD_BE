@@ -37,6 +37,13 @@ class InquiryDiscordMessageFactoryTest {
     }
 
     @Test
+    fun `이모지 중간에서 내용을 자르지 않는다`() {
+        val content = "가".repeat(199) + "😀" + "나".repeat(50)
+
+        assertThat(embedOf(event(content = content)).description).isEqualTo("가".repeat(199) + "…")
+    }
+
+    @Test
     fun `이메일과 사진 개수를 필드로 보여 주고 이메일이 없으면 대시로 표시한다`() {
         val withEmail = embedOf(event(email = "me@test.com", imageCount = 2)).fields.associate { it.name to it.value }
         val withoutEmail = embedOf(event(email = null, imageCount = 0)).fields.associate { it.name to it.value }
@@ -45,6 +52,9 @@ class InquiryDiscordMessageFactoryTest {
         assertThat(withEmail["사진"]).isEqualTo("2장")
         assertThat(withoutEmail["이메일"]).isEqualTo("-")
         assertThat(withoutEmail["사진"]).isEqualTo("없음")
+
+        val blankEmail = embedOf(event(email = "   ")).fields.associate { it.name to it.value }
+        assertThat(blankEmail["이메일"]).isEqualTo("-")
     }
 
     @Test

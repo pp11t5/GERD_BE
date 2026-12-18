@@ -22,7 +22,7 @@ object InquiryDiscordMessageFactory {
                 color = colorOf(event.type),
                 fields =
                     listOf(
-                        DiscordEmbedField("이메일", event.email ?: "-", true),
+                        DiscordEmbedField("이메일", event.email?.takeIf { it.isNotBlank() } ?: "-", true),
                         DiscordEmbedField("사진", if (event.imageCount > 0) "${event.imageCount}장" else "없음", true),
                     ),
                 timestamp = Instant.now().toString(),
@@ -31,7 +31,17 @@ object InquiryDiscordMessageFactory {
     }
 
     private fun preview(content: String): String =
-        if (content.length > CONTENT_PREVIEW_LENGTH) content.take(CONTENT_PREVIEW_LENGTH) + "…" else content
+        if (content.length > CONTENT_PREVIEW_LENGTH) {
+            val end =
+                if (content[CONTENT_PREVIEW_LENGTH - 1].isHighSurrogate()) {
+                    CONTENT_PREVIEW_LENGTH - 1
+                } else {
+                    CONTENT_PREVIEW_LENGTH
+                }
+            content.substring(0, end) + "…"
+        } else {
+            content
+        }
 
     private fun detailUrl(
         adminBaseUrl: String,

@@ -165,39 +165,6 @@ reviews:
           기능 변경에는 관련 Controller/Service/Repository/통합 테스트 중 필요한 범위의 테스트가 포함되어야 한다.
           예외 흐름, 권한 실패, 경계값, 외부 의존성 격리 중 변경 위험에 맞는 테스트가 없으면 지적한다.
 
-tools:
-  detekt:
-    enabled: true
-  shellcheck:
-    enabled: true
-  markdownlint:
-    enabled: true
-  yamllint:
-    enabled: true
-  hadolint:
-    enabled: true
-  actionlint:
-    enabled: true
-  zizmor:
-    enabled: true
-  gitleaks:
-    enabled: true
-  trufflehog:
-    enabled: true
-  checkov:
-    enabled: true
-  trivy:
-    enabled: true
-  osvScanner:
-    enabled: true
-  sqlfluff:
-    enabled: true
-  pmd:
-    enabled: false
-  fbinfer:
-    enabled: false
-    enable_java: false
-
 knowledge_base:
   opt_out: false
   web_search:

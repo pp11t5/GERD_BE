@@ -34,9 +34,9 @@ interface InquiryApi {
         description = """오류 내용, 선택 이메일, 사진 업로드 세션 ID(`imageSessionIds`, 최대 3개)를 접수합니다.
 
 사진 첨부 흐름
-1. `POST /images/presign`으로 업로드 URL과 `sessionId`를 받습니다.
+1. `POST /api/v1/inquiries/images/presign`으로 업로드 URL과 `sessionId`를 받습니다.
 2. 받은 `uploadUrl`로 사진을 PUT합니다.
-3. (선택) `POST /images/{sessionId}/complete`로 업로드를 미리 검증합니다. 건너뛰어도 접수 시 서버가 다시 검증합니다.
+3. (선택) `POST /api/v1/inquiries/images/{sessionId}/complete`로 업로드를 미리 검증합니다. 건너뛰어도 접수 시 서버가 다시 검증합니다.
 4. 이 API에 `imageSessionIds`로 `sessionId`를 보냅니다. 이미 다른 문의에 연결된 세션이나 만료된 세션은 거절됩니다.""",
     )
     @ApiResponses(SwaggerResponse(responseCode = "201", description = "접수 성공"))
@@ -73,7 +73,7 @@ interface InquiryApi {
     @Operation(
         summary = "문의 사진 업로드 완료",
         description = """R2 업로드 객체의 용량과 타입을 발급 때 값과 비교해 검증하고 세션을 VERIFIED 상태로 전환합니다.
-호출은 선택이며, 오류신고 접수 시에도 검증합니다. 검증에 실패하면 400(INQUIRY4004)이고 세션은 다시 쓸 수 없습니다.""",
+호출은 선택이며, 오류신고 접수 시에도 검증합니다. 용량·타입 불일치 등 업로드 검증 실패 시 400(INQUIRY4004)이고 해당 세션은 다시 쓸 수 없습니다. 존재하지 않는 세션은 404(INQUIRY4041), 다른 사용자의 세션은 400(INQUIRY4004)으로 거절되지만 세션이 폐기되지는 않습니다.""",
     )
     @PostMapping("/images/{sessionId}/complete")
     fun completeImage(
