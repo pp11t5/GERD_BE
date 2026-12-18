@@ -8,6 +8,7 @@ import com.gerd.domain.inquiry.dto.InquiryResponseDTO
 import com.gerd.domain.inquiry.entity.Inquiry
 import com.gerd.domain.inquiry.entity.InquiryType
 import com.gerd.domain.inquiry.event.InquiryImageUploadEvent
+import com.gerd.domain.inquiry.event.InquirySubmittedEvent
 import com.gerd.domain.inquiry.exception.InquiryErrorCode
 import com.gerd.domain.inquiry.repository.InquiryRepository
 import com.gerd.global.apiPayload.GeneralException
@@ -66,6 +67,7 @@ class InquiryCommandService(
                 )
         val inquiryId = inquiry.id ?: error("저장된 문의 ID가 없습니다.")
         if (imageKeys.isNotEmpty()) eventPublisher.publishEvent(InquiryImageUploadEvent(inquiryId, imageKeys))
+        eventPublisher.publishEvent(InquirySubmittedEvent(inquiryId, type, inquiry.content, inquiry.email, imageKeys.size))
         return InquiryResponseDTO(inquiryId)
     }
 }
