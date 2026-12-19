@@ -1,7 +1,6 @@
 package com.gerd.domain.food.controller
 
 import com.gerd.domain.food.service.AdminFoodService
-import com.gerd.global.apiPayload.GeneralException
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -47,12 +46,8 @@ class AdminFoodPageController(
         @RequestParam(required = false) isUnknown: Boolean?,
         redirectAttributes: RedirectAttributes,
     ): String {
-        try {
-            adminFoodService.promote(foodExternalId)
-            redirectAttributes.addFlashAttribute("message", "음식을 승격했습니다.")
-        } catch (e: GeneralException) {
-            redirectAttributes.addFlashAttribute("error", e.errorCode.message)
-        }
+        adminFoodService.promote(foodExternalId)
+        redirectAttributes.addFlashAttribute("message", "음식을 승격했습니다.")
         redirectAttributes.addAttribute("page", page)
         isUnknown?.let { redirectAttributes.addAttribute("isUnknown", it) }
         return "redirect:/admin/backoffice/foods"
