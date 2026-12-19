@@ -112,6 +112,7 @@ rate-limit:
     - name: admin-login
       path-patterns:
         - /api/v1/auth/admin/login
+        - /admin/login
       key-type: IP
       limit-for-period: ${RATE_LIMIT_ADMIN_LOGIN_LIMIT:5}
       refresh-period: ${RATE_LIMIT_ADMIN_LOGIN_PERIOD:10m}

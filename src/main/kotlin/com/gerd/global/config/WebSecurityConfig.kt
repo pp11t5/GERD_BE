@@ -80,13 +80,21 @@ class WebSecurityConfig(
                     .defaultSuccessUrl("/admin/backoffice/foods", true)
                     .failureUrl("/admin/login?error")
             }
+            .addFilterBefore(
+                RateLimitFilter(rateLimitProperties, rateLimitBuckets, clientIpResolver),
+                UsernamePasswordAuthenticationFilter::class.java,
+            )
             .logout { logout -> logout.logoutUrl("/admin/logout").logoutSuccessUrl("/admin/login?logout") }
         return http.build()
     }
 
     private fun backofficeAuthenticationProvider(): DaoAuthenticationProvider {
         val provider = DaoAuthenticationProvider(UserDetailsService { username ->
-            if (adminProperties.email.isBlank() || username != adminProperties.email) throw UsernameNotFoundException(username)
+            if (
+                adminProperties.email.isBlank() ||
+                adminProperties.secret.isBlank() ||
+                username != adminProperties.email
+            ) throw UsernameNotFoundException(username)
             User.withUsername(adminProperties.email).password(passwordEncoder().encode(adminProperties.secret)).roles("ADMIN").build()
         })
         provider.setPasswordEncoder(passwordEncoder())
