@@ -51,7 +51,7 @@ class AdminFoodPageController(
             adminFoodService.promote(foodExternalId)
             redirectAttributes.addFlashAttribute("message", "음식을 승격했습니다.")
         } catch (e: GeneralException) {
-            redirectAttributes.addFlashAttribute("error", e.message ?: "승격에 실패했습니다.")
+            redirectAttributes.addFlashAttribute("error", e.errorCode.message)
         }
         redirectAttributes.addAttribute("page", page)
         isUnknown?.let { redirectAttributes.addAttribute("isUnknown", it) }
