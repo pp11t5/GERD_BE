@@ -28,6 +28,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.core.MethodParameter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
 import org.springframework.util.ReflectionUtils
 import org.springframework.web.method.HandlerMethod
 import java.lang.reflect.ParameterizedType
@@ -37,6 +38,7 @@ class SwaggerConfig {
 
     companion object {
         private const val JWT_SCHEME = "BearerAuth"
+        private const val ADMIN_LOGIN_PATH = "/api/v1/auth/admin/login"
     }
 
     @Bean
@@ -47,10 +49,18 @@ class SwaggerConfig {
             .build()
 
     @Bean
+    @Profile("!prod & !staging")
     fun adminApiGroup(): GroupedOpenApi =
         GroupedOpenApi.builder()
             .group("admin")
             .pathsToMatch("/api/v1/admin/**", "/api/v1/auth/admin/**")
+            .addOpenApiCustomizer { openApi ->
+                openApi.paths
+                    ?.filterKeys { it != ADMIN_LOGIN_PATH }
+                    ?.values
+                    ?.flatMap { it.readOperations() }
+                    ?.forEach { it.addSecurityItem(SecurityRequirement().addList(JWT_SCHEME)) }
+            }
             .build()
 
     @Bean
