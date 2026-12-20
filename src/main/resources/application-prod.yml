@@ -11,6 +11,7 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+  paths-to-exclude: /api/v1/admin/**,/api/v1/auth/admin/**
 
 spring:
   datasource:
