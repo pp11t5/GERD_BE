@@ -3,6 +3,9 @@ app:
     grace-period: PT10M
     schedule-in-memory: true
 
+springdoc:
+  paths-to-exclude: /api/v1/admin/**,/api/v1/auth/admin/**
+
 spring:
   datasource:
     url: jdbc:postgresql://${PGHOST}:${PGPORT}/${PGDATABASE}?sslmode=require&TimeZone=Asia/Seoul
