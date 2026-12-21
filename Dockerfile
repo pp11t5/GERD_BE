@@ -11,21 +11,20 @@ RUN ./gradlew dependencies --no-daemon || true
 COPY src ./src
 RUN GRADLE_OPTS="-Xmx512m -Xms256m" ./gradlew clean bootJar -x test --no-daemon
 
-FROM eclipse-temurin:21-jre-jammy AS extract
+FROM amazoncorretto:21.0.13-al2023-headless AS extract
 
 WORKDIR /app
 
 COPY --from=build /app/build/libs/*.jar app.jar
 RUN java -Djarmode=layertools -jar app.jar extract
 
-FROM eclipse-temurin:21-jre-jammy
+FROM amazoncorretto:21.0.13-al2023-headless
 
 WORKDIR /app
 
 ENV TZ=Asia/Seoul
 
-RUN addgroup --system spring && adduser --system --ingroup spring spring
-USER spring:spring
+USER 10001:10001
 
 COPY --from=extract /app/dependencies/ ./
 COPY --from=extract /app/spring-boot-loader/ ./
